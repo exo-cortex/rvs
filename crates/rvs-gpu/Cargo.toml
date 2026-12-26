@@ -1,0 +1,13 @@
+[package]
+name = "rvs-gpu"
+description = "wgpu backend: Gpu: Backend, Pixels<Gpu> for every legacy effect, frame-plan fusion compiler."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

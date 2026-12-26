@@ -1,0 +1,60 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/rvs-core",
+    "crates/rvs-protocol",
+    "crates/rvs-preset",
+    "crates/rvs-audio",
+    "crates/rvs-eel",
+    "crates/rvs-effects",
+    "crates/rvs-gpu",
+    "crates/rvs-engine",
+    "crates/rvs-oracle",
+    "apps/rvs",
+    "apps/rvs-headless",
+    "apps/rvs-mcp",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.90"
+license = "BSD-3-Clause" # inherited from vis_avs — see ARCHITECTURE.md "Open questions"
+
+[workspace.dependencies]
+# internal (more get added as the stub crates gain code; see ARCHITECTURE.md §2)
+rvs-core = { path = "crates/rvs-core" }
+rvs-protocol = { path = "crates/rvs-protocol" }
+rvs-preset = { path = "crates/rvs-preset" }
+
+# external — only what the skeleton needs today. Planned crates are listed
+# in ARCHITECTURE.md §9 and get added when the code that needs them lands.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[workspace.lints.rust]
+unsafe_code = "deny"           # crates that need it (gpu, oracle) opt out locally
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+cast_possible_truncation = "allow" # pixel code is full of intentional u32→u8
+cast_sign_loss = "allow"
+cast_lossless = "allow"
+unwrap_used = "warn"
+dbg_macro = "warn"
+todo = "warn"                      # skeleton uses todo!() on purpose; keep it visible
+doc_markdown = "allow"             # AVS names (vis_avs, SuperScope, EEL2) everywhere
+
+[profile.release]
+debug = "line-tables-only"
+lto = "thin"
+
+[profile.dev.package."*"]
+opt-level = 2                      # effects are unusably slow at opt-level 0

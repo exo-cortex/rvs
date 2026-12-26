@@ -1,0 +1,13 @@
+[package]
+name = "rvs-effects"
+description = "All legacy AVS effects: control step + CPU reference pixel stage."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

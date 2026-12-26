@@ -1,0 +1,18 @@
+[package]
+name = "rvs-engine"
+description = "The runtime: owns the preset tree, applies Commands, plans and renders frames, picks the backend."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+rvs-core.workspace = true
+rvs-protocol.workspace = true
+rvs-preset.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

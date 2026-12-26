@@ -1,0 +1,13 @@
+[package]
+name = "rvs-mcp"
+description = "MCP server for agents: author presets via the rvs protocol, render stills to look at."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

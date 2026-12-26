@@ -1,0 +1,13 @@
+[package]
+name = "rvs-headless"
+description = "Headless renderer: render to window/file/video, controlled over a socket (JSON lines)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

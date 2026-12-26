@@ -1,0 +1,119 @@
+//! Per-frame and setup contexts handed to the control step.
+
+use crate::audio::AudioFrame;
+use crate::blend::BlendMode;
+use crate::pixel::{Image, Size};
+use crate::types::EelNum;
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct FrameTime {
+    pub index: u64,
+    pub seconds: f64,
+    pub dt: f64,
+}
+
+/// Preset-global drawing state that effects mutate *in chain order*.
+///
+/// Legacy AVS keeps this in the global `g_line_blend_mode`, written by
+/// "Set Render Mode" and read by every later line-drawing effect. Here it is
+/// explicit state threaded through `prepare`; effects copy what they need
+/// into their `Frame`, so the pixel stage needs no global state at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RenderState {
+    pub line_blend: BlendMode,
+    pub line_width: u8,
+}
+
+impl Default for RenderState {
+    fn default() -> Self {
+        RenderState {
+            line_blend: BlendMode::Replace,
+            line_width: 1,
+        }
+    }
+}
+
+/// EEL state shared across all effects of a running preset
+/// (`reg00`..`reg99`, `gmegabuf`). Data only; the VM lives in `rvs-eel`.
+#[derive(Debug, Clone)]
+pub struct Globals {
+    pub reg: [EelNum; 100],
+    pub gmegabuf: Vec<EelNum>,
+}
+
+impl Default for Globals {
+    fn default() -> Self {
+        Globals {
+            reg: [0.0; 100],
+            gmegabuf: Vec::new(),
+        }
+    }
+}
+
+/// The C runtime `rand()` of MSVC, which legacy effects (and EEL's `rand()`)
+/// were built against. Needed for bit-exact golden-frame tests; modern
+/// effects should use a proper RNG.
+#[derive(Debug, Clone)]
+pub struct LegacyRng(u32);
+
+impl LegacyRng {
+    pub const fn new(seed: u32) -> LegacyRng {
+        LegacyRng(seed)
+    }
+    /// 0..=0x7fff, exactly like MSVC.
+    pub fn next_u15(&mut self) -> u32 {
+        self.0 = self.0.wrapping_mul(214_013).wrapping_add(2_531_011);
+        (self.0 >> 16) & 0x7fff
+    }
+}
+
+/// Everything `Effect::prepare` may look at. Note what's missing: pixels.
+#[derive(Debug)]
+pub struct FrameCx<'a> {
+    pub size: Size,
+    pub audio: &'a AudioFrame,
+    /// Mutable: Custom BPM rewrites the beat for the effects after it.
+    pub beat: bool,
+    /// Legacy "pre-init" frame (`is_beat & 0x80000000` in AVS): run control
+    /// logic, skip pixel work.
+    pub preinit: bool,
+    pub time: FrameTime,
+    pub render: &'a mut RenderState,
+    pub globals: &'a mut Globals,
+    pub rng: &'a mut LegacyRng,
+}
+
+/// Loads external resources (images, videos, kernels) by preset-relative name.
+pub trait Resources: std::fmt::Debug {
+    fn image(&self, name: &str) -> Result<Image, ResourceError>;
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("cannot load resource `{name}`: {reason}")]
+pub struct ResourceError {
+    pub name: String,
+    pub reason: String,
+}
+
+/// Context for construction and reconfiguration.
+#[derive(Debug)]
+pub struct SetupCx<'a> {
+    pub size: Size,
+    pub globals: &'a mut Globals,
+    pub resources: &'a dyn Resources,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LegacyRng;
+
+    #[test]
+    fn legacy_rng_matches_msvc() {
+        // srand(1); rand() x3 on MSVC = 41, 18467, 6334
+        let mut r = LegacyRng::new(1);
+        assert_eq!(
+            [r.next_u15(), r.next_u15(), r.next_u15()],
+            [41, 18467, 6334]
+        );
+    }
+}

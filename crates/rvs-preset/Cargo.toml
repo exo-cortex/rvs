@@ -1,0 +1,16 @@
+[package]
+name = "rvs-preset"
+description = "Preset document model; vis_avs-compatible JSON and the legacy binary .avs container."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+rvs-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
