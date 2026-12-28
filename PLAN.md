@@ -16,7 +16,7 @@
 | phase | goal | done when |
 |---|---|---|
 | **P0** foundation | workspace, core traits, protocol types, wiki analysis | ✅ skeleton builds; this doc + `wiki/` reviewed by both of you |
-| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); CPU tree executor + Effect List ✅, Comment/Set Render Mode/Custom BPM ✅; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
+| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); CPU tree executor + Effect List ✅, Comment/Set Render Mode/Custom BPM ✅, Clear Screen/Fadeout/Invert/Blur ✅; `rvs-headless` PNG output and the `rvs` live viewer ✅; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
 | **P2** engine + control | `Engine::apply`, undo/redo, events; socket transport; windowed player; schema-generated egui editor | edit a preset live from the editor *and* from a socket client at the same time |
 | **P3** all effects (CPU) | remaining legacy effects; `rayon` rows; Cranelift EEL JIT | ≥ 99 % of a preset corpus loads; perf ≥ vis_avs |
 | **P4** GPU Exact | `Pixels<Gpu>` for every effect, integer WGSL, `Backend::Auto` | every effect bit-exact on GPU; whole presets run GPU-only |
@@ -25,6 +25,12 @@
 | **P7** modern effects | merged effect families (`wiki/modern/`); modern preset code (see "EEL", question 4) | modern versions of the color/warp/scope families |
 | P8 VJ mode *(later)* | several presets at once ("decks"), mixer with per-deck colour filters + crossfade/blend, hot-slotting a new preset while others run | a live set: load deck B while A plays, fade A→B from a controller |
 | P9 controllers *(much later)* | bridges for MIDI controllers, SpaceMouse, Steam controller/gamepads, OSC → protocol commands | a hardware knob moves a parameter or a mixer fader |
+
+**Revisit later (speed and quality):** effects ported literally for legacy presets
+may get a faster modern default next to the "legacy" variant. First candidate:
+**Blur** (legacy blur stays bit-exact; new blur via SIMD on the CPU and a different
+algorithm on the GPU; see `wiki/effects/trans-stencil.md`). A thorough performance
+pass is planned in general.
 
 **Prioritise by data:** port in order of usage × difficulty. Usage comes from
 `tools/preset-stats` over the corpus (`wiki/corpus/effect-usage.md`),
@@ -245,6 +251,7 @@ II, Triangle) be transpiled to WGSL, fully or in part? Questions to settle:
 5. **Fallback.** Per-point CPU evaluation with an upload of the results (vertex
    buffer, DM grid) is cheap when the point count is small. Where is the
    break-even?
+6. **Prior art to evaluate**: [pleasant](https://github.com/friendlymatthew/pleasant) (flagged by Lukas as a possible route for GPU code).
 
 ### Open experiments
 

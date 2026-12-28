@@ -21,6 +21,20 @@ memory (tile + halo), which is fast and exact with integer math.
   columns have special cases in the C code, so port them literally.
 * **Speed-up (Fast):** a real Gaussian or separable kernel, fused with neighbours.
 * Probably the **most used** trans effect, so worth a dedicated test matrix.
+* **Ported (CPU)** from the original `r_blur.cpp` (`crates/rvs-effects/src/trans/blur.rs`, weights table there):
+  legacy `enabled` is the level (0 off, 1 medium, 2 light, 3 heavy, other → medium); any non-zero
+  `roundmode` rounds up (vis_avs: only 1). The rounding constants (`0x05050505` …) also add to the
+  unused top byte. Frames smaller than 2×2 are left alone (the original reads outside the buffer).
+  The MMX interior matches the C formula except one bit leaking into the top byte **(verify with golden frames)**.
+* **To revisit (Lukas, 2026-12-28):** keep this exact port as **"legacy blur"** for old presets, and
+  default to a new, faster blur (SIMD on the CPU; on the GPU a different algorithm altogether).
+  Open points for that pass:
+  * *The rounding constant, explained:* every output colour is a sum of parts that were each rounded
+    **down** (the per-byte shifts). "Round up" compensates by adding a small number to each colour,
+    e.g. +5 for light blur. The original writes that as one 32-bit constant `0x05050505`, which adds 5
+    to all four bytes of a pixel: blue, green, red **and** the fourth, unused byte. That fourth byte is
+    invisible, so this only matters for bit-exact comparisons (and must stay in "legacy blur").
+  * Whether the MMX interior really equals the C formula (golden frames).
 
 ## Convolution Filter · APE · S · ★★ · ✓
 
