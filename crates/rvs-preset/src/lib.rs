@@ -21,6 +21,7 @@
 
 pub mod legacy;
 pub mod legacy_ids;
+pub mod text;
 
 use rvs_core::{EffectKey, NodeId};
 use serde::{Deserialize, Serialize};
