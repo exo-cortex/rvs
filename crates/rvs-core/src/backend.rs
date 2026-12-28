@@ -87,6 +87,11 @@ impl<'a> CpuTarget<'a> {
         (self.front, self.buffers)
     }
 
+    /// Front buffer and the global buffers, both writable (Buffer Save).
+    pub fn front_and_buffers_mut(&mut self) -> (&mut [Px], &mut [Option<Image>; GLOBAL_BUFFERS]) {
+        (self.front, self.buffers)
+    }
+
     /// Odd number of [`swap`](CpuTarget::swap)s so far: the image is in the
     /// buffer that was `back` at construction.
     pub fn swapped(&self) -> bool {
