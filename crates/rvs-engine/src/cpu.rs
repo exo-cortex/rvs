@@ -22,9 +22,15 @@ use rvs_core::frame::{FrameCx, RenderState, SetupCx};
 use rvs_core::{Cpu, CpuTarget, Effect, Prepared, Px, Size};
 use rvs_effects::blend::list_blend;
 use rvs_effects::meta::effect_list::{EffectList, EffectListConfig, ListFrame};
-use rvs_effects::misc::{comment::Comment, custom_bpm::CustomBpm, set_render_mode::SetRenderMode};
+use rvs_effects::misc::{
+    buffer_save::BufferSave, comment::Comment, custom_bpm::CustomBpm,
+    set_render_mode::SetRenderMode,
+};
 use rvs_effects::render::clear_screen::ClearScreen;
-use rvs_effects::trans::{blur::Blur, fadeout::Fadeout, invert::Invert};
+use rvs_effects::trans::{
+    blur::Blur, fadeout::Fadeout, fast_brightness::FastBrightness, invert::Invert, mirror::Mirror,
+    unique_tone::UniqueTone, water::Water,
+};
 use rvs_preset::{NodeDoc, PresetDoc};
 
 use crate::{Node, Registry};
@@ -32,6 +38,7 @@ use crate::{Node, Registry};
 /// Every effect the CPU backend has so far (Effect List is built in).
 pub fn registry() -> Registry<Cpu> {
     let mut r = Registry::default();
+    r.register::<BufferSave>();
     r.register::<Comment>();
     r.register::<CustomBpm>();
     r.register::<SetRenderMode>();
@@ -39,6 +46,10 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<Blur>();
     r.register::<Fadeout>();
     r.register::<Invert>();
+    r.register::<Mirror>();
+    r.register::<FastBrightness>();
+    r.register::<UniqueTone>();
+    r.register::<Water>();
     r
 }
 
@@ -663,6 +674,34 @@ mod tests {
             vec![fill],
         );
         assert_eq!(run(vec![l], &[false]), [0x0010_0000]);
+    }
+
+    #[test]
+    fn buffer_save_and_restore() {
+        let fill = |c: u32| n("test/fill", json!({ "color": c }), vec![]);
+        let save = |cfg: serde_json::Value| n("misc/buffer-save", cfg, vec![]);
+        let nodes = vec![
+            fill(0x10),
+            save(json!({"action": "Save", "buffer": 3})),
+            fill(0x0001_0000),
+            save(json!({"action": "Restore", "buffer": 3, "blend_mode": "Additive"})),
+        ];
+        assert_eq!(run(nodes, &[false]), [0x0001_0010]);
+        // Restoring a buffer that was never saved does nothing.
+        assert_eq!(
+            run(
+                vec![fill(5), save(json!({"action": "Restore", "buffer": 2}))],
+                &[false]
+            ),
+            [5]
+        );
+        // Alternate Save/Restore with an Invert before it (frame starts 0x100000):
+        // frame 1 inverts and saves 0xefffff; frame 2 inverts back, then restores 0xefffff.
+        let alt = vec![
+            n("trans/invert", json!({}), vec![]),
+            save(json!({"action": "Alternate Save/Restore"})),
+        ];
+        assert_eq!(run(alt, &[false, false]), [0x00ef_ffff, 0x00ef_ffff]);
     }
 
     #[test]
