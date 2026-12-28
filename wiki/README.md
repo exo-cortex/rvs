@@ -30,7 +30,8 @@ wiki/
 │   └── rust-agent-tooling.md     tools/skills/crates for writing idiomatic Rust with agents
 └── decisions/                    short ADRs: context → decision → consequences
     ├── 0001-control-pixel-split.md
-    └── 0002-wiki-collab.md
+    ├── 0002-wiki-collab.md
+    └── 0003-eel-maths-and-syntax-modes.md
 ```
 
 ## Editing rules (for every agent and human)
