@@ -76,6 +76,28 @@ pub const FUNCTIONS: &[(&str, Arity)] = &[
     ("getkbmouse", Arity::Exactly(1)),
 ];
 
+/// Can `e` be assigned to? Variables, memory, and expressions that yield one
+/// (`(c ? a : b)`, `(x; y)`, `assign(...)`, `exec2/3(...)`) **(verify)**.
+fn is_place(e: &Expr) -> bool {
+    match e {
+        Expr::Var(_) | Expr::Index { .. } | Expr::Assign { .. } => true,
+        Expr::Seq(es) => es.last().is_some_and(is_place),
+        Expr::IfElse {
+            then: Some(a),
+            otherwise: Some(b),
+            ..
+        } => is_place(a) && is_place(b),
+        Expr::Call { name, args, .. } => match name.to_ascii_lowercase().as_str() {
+            "megabuf" | "gmegabuf" => true,
+            "assign" => args.first().is_some_and(is_place),
+            "if" => args.len() == 3 && is_place(&args[1]) && is_place(&args[2]),
+            "exec2" | "exec3" => args.last().is_some_and(is_place),
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
 pub fn lookup(name: &str) -> Option<Arity> {
     FUNCTIONS
         .iter()
@@ -83,8 +105,9 @@ pub fn lookup(name: &str) -> Option<Arity> {
         .map(|&(_, a)| a)
 }
 
-/// Resolve every call in a statement, as the EEL compiler does before
-/// emitting code. The first failure drops the whole statement.
+/// Resolve every call and assignment target in a statement, as the EEL
+/// compiler does before emitting code. The first failure drops the whole
+/// statement.
 pub fn check(expr: &Expr) -> Result<(), CompileError> {
     let mut result = Ok(());
     expr.walk(&mut |e| {
@@ -112,5 +135,15 @@ pub fn check(expr: &Expr) -> Result<(), CompileError> {
             };
         }
     });
+    // Assignment targets second, so unknown functions are reported as such.
+    if result.is_ok() {
+        expr.walk(&mut |e| {
+            if let Expr::Assign { target, .. } = e
+                && !is_place(target)
+            {
+                result = Err(CompileError::NotAssignable);
+            }
+        });
+    }
     result
 }

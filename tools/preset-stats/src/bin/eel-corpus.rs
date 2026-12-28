@@ -251,6 +251,7 @@ fn error_kind(e: &CompileError) -> &'static str {
         CompileError::Arity { .. } => "arity",
         CompileError::PostCode => "post-code",
         CompileError::FunctionDefinition => "fn definition",
+        CompileError::NotAssignable => "not assignable",
     }
 }
 

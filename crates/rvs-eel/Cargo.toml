@@ -14,7 +14,7 @@ wgsl = ["dep:naga"]
 [dependencies]
 rvs-core.workspace = true
 thiserror.workspace = true
-# libm.workspace = true          # interpreter maths (M2)
+libm.workspace = true
 cranelift-codegen = { workspace = true, optional = true }
 cranelift-frontend = { workspace = true, optional = true }
 cranelift-module = { workspace = true, optional = true }

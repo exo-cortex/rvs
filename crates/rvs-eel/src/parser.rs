@@ -43,6 +43,8 @@ pub enum CompileError {
     PostCode,
     #[error("user-defined functions are not supported yet")]
     FunctionDefinition,
+    #[error("assignment to something that is not a variable or memory")]
+    NotAssignable,
 }
 
 /// One top-level statement of a code block.

@@ -1,6 +1,6 @@
 # EEL2 in rvs
 
-> Status: draft · 2026-12-28 · syntax verified against WDL-EEL2 sources (M1); runtime semantics still (verify).
+> Status: draft · 2026-12-28 · syntax (M1) and runtime semantics (M2) read from the WDL-EEL2 sources; operand-order details marked (verify) until the M3 oracle confirms them.
 
 ## What it is
 
@@ -107,15 +107,39 @@ order. **Purity analysis** in `rvs-eel`:
 Alternative for a fast start (open question 3): FFI to the C `nseel` used by
 vis_avs, swapped out later.
 
-## Semantics checklist (runtime, verify in M2/M3)
+## Runtime semantics (M2: `crates/rvs-eel/src/ops.rs`, `interp.rs`)
 
-* [x] Variable names: identifiers may contain `.`; compared case-insensitively **(verify for variables)**.
-* [ ] `if(c, a, b)` and `?:` short-circuit (EEL2) — confirm in compat mode.
-* [ ] `==` tolerance `NSEEL_CLOSEFACTOR` (0.00001?), `===` exact.
-* [ ] Integer ops (`%`, `|`, `&`, `~`, `<<`, `>>`): conversion and rounding (x87 `fistp` → round-to-nearest?).
-* [x] `rand(x)`: compat mode = `genrand_int32() % (int)max(floor(x), 1)` (Mersenne Twister, `nseel-cfunc.c:105`).
-* [ ] `megabuf` size, `gmegabuf`/`gmem` scope, `reg00..99` = `__nseel_global_regs` (one array per process!).
-* [x] Built-in list and arities (see `functions.rs`).
-* [x] Constants `$PI`, `$E`, `$PHI`.
-* [x] Comments `//`, `/* */`. AVS Trans Automation preprocessing: needed for 542 presets (4.9 %), see `wiki/corpus/eel-compile.md`.
-* [ ] Division by zero result; NaN handling in coordinates.
+Read from `asm-nseel-x86-gcc.c`, `nseel-ram.c`, `nseel-cfunc.c`, `glue_x86.h`.
+
+| topic | rule |
+|---|---|
+| truth | `abs(x) >= 0.00001` (`NSEEL_CLOSEFACTOR`); NaN is false. `!x`, `if`, `?:`, `&&`, `\|\|`, `while` all use it; `&&`/`\|\|`/`if`/`?:` short-circuit and return 1/0 |
+| **stores** | every `=`, `+=`, … stores **+0** when the exponent field is 0, 1 or 0x7ff: denormals, the smallest normals, ±inf, NaN. `x = 1/0` → 0. Plain expressions keep inf/NaN (verify: some `_fast` store variants skip the flush) |
+| `==` `!=` | within 0.00001; NaN counts as *equal*. `===` / `!==` exact |
+| `<` `>` / `<=` `>=` | NaN → true / NaN → false (verify operand order) |
+| `%` | `abs(a) mod abs(b)` on u32 after round-to-nearest; `b == 0` → 0 |
+| `<<` `>>` | i32, count masked to 5 bits, `>>` arithmetic |
+| `\|` `&` `~` | on i64 after round-to-nearest |
+| int conversion | x87 `fistp`: round half to even; NaN / out of range → `i32::MIN`. `loop` count truncates instead |
+| `loop(n, b)` | `n` truncated; `n < 1` → skipped; capped at 1 048 576; returns 0 |
+| `while(b)` | repeats while `b` is true, at most 1 048 576 times; `while(c)(b)` = `while(c ? (b; 1) : 0)` |
+| memory | `megabuf(i)` / `x[i]` (= `megabuf(x + i)`): index `fistp(i + 0.00001)` compared unsigned → negative is out of range; 128 × 64 K slots per effect. `gmegabuf(i)` / `gmem[i]`: 512 × 64 K, shared by the preset. Out of range → one shared dummy cell |
+| registers | `reg00`..`reg99` (any case) are shared by the whole preset (per process in vis_avs) |
+| `rand(x)` | MT19937 seeded `0x4141f00d`, `genrand % (int)max(floor(x), 1)`; one generator per engine (per process in vis_avs) |
+| `sqrt` | `sqrt(abs(x))` |
+| `sign` | tests the value rounded to f32: values that underflow f32 come back unchanged |
+| `invsqrt` | the 0x5f3759df approximation + one Newton step (≈0.2 % error) |
+| `min` / `max` | first operand when `x < y` or NaN (verify order) |
+| `band` / `bor` | both operands always evaluated; strict `> 0.00001` |
+| `getosc` / `getspec` | `vis_avs/avs/vis_avs/avs_eelif.cpp:62`, ported in `ops.rs` |
+| not in corpus | `while`, `memset`, `memcpy`, `freembuf` (no-op), `stack_*`: implemented; `mem_*`, `__dbg_getstackptr`: return 0 |
+
+Corpus run (`eel-corpus --run`): all 11 157 presets, init → frame → beat → point × 3, 4.5 s total, no panics.
+
+## Open (M3 oracle)
+
+* [ ] Operand order of `<`/`>`/`min`/`max` under NaN; which stores skip the flush.
+* [ ] Value of `loop(…)` / `while(…)` used as an expression; evaluation order inside assignments.
+* [ ] Variable name length limit (`NSEEL_MAX_VARIABLE_NAMELEN` 128) and truncation.
+* [ ] Assignment to non-places: currently a compile error (none in the corpus).
+* [ ] AVS Trans Automation preprocessor: needed for 542 presets (4.9 %).
