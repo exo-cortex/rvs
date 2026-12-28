@@ -16,7 +16,7 @@
 | phase | goal | done when |
 |---|---|---|
 | **P0** foundation | workspace, core traits, protocol types, wiki analysis | ✅ skeleton builds; this doc + `wiki/` reviewed by both of you |
-| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); Effect List; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
+| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); CPU tree executor + Effect List ✅, Comment/Set Render Mode/Custom BPM ✅; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
 | **P2** engine + control | `Engine::apply`, undo/redo, events; socket transport; windowed player; schema-generated egui editor | edit a preset live from the editor *and* from a socket client at the same time |
 | **P3** all effects (CPU) | remaining legacy effects; `rayon` rows; Cranelift EEL JIT | ≥ 99 % of a preset corpus loads; perf ≥ vis_avs |
 | **P4** GPU Exact | `Pixels<Gpu>` for every effect, integer WGSL, `Backend::Auto` | every effect bit-exact on GPU; whole presets run GPU-only |

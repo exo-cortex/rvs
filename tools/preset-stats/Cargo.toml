@@ -9,6 +9,9 @@ publish = false
 
 [dependencies]
 rvs-preset.workspace = true
+rvs-core.workspace = true
+rvs-effects.workspace = true
+rvs-engine = { path = "../../crates/rvs-engine" }
 
 [lints]
 workspace = true

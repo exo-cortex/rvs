@@ -1,6 +1,6 @@
 # Misc, containers and frame history
 
-> Status: draft · 2026-12-26 · Legend in `wiki/README.md`.
+> Status: draft · 2026-12-28 · Legend in `wiki/README.md`. Effect List, Root, Custom BPM, Set Render Mode and Comment are ported (CPU, `crates/rvs-effects`, `crates/rvs-engine/src/cpu.rs`).
 
 ---
 
@@ -23,6 +23,19 @@ The heart of preset structure.
   kernels (fusable into neighbours). A list with input Replace + output Replace
   + no clear is **transparent** and is flattened by the planner.
 * Lists can nest arbitrarily, so the frame plan is a tree.
+
+### Ported: behaviour verified in the vis_avs source
+
+| finding | source |
+|---|---|
+| Disabled list: children don't run, own framebuffer freed (re-enabled → starts black) | `e_effectlist.cpp:254` |
+| Input = output = Replace: children run on the parent's buffers, no own buffer; the clear check in that branch can never fire (`input != Replace` inside `input == Replace`) | `e_effectlist.cpp:150` |
+| On-beat frames count down every frame the list runs, may go negative; they also enable a disabled list **inside** a list, but never at the root (the root skips disabled children) | `:117`, `e_root.cpp` |
+| Beat changes (Custom BPM) and `g_line_blend_mode` (Set Render Mode) are local to one list run; each list resets the render mode to 0 for its children. The root ignores children's beat flags | `:165`, `:367` |
+| Resize: new buffer black, or nearest-neighbour resample of the old one if the list doesn't clear (`config_reuseonresize`, default on) | `:269` |
+| Whole-buffer blends run the **SSE** kernels (`SIMD_MODE_X86_SSE`): multiply `(a·b)>>8`, adjustable `sat(a·v+b·(255−v))>>8`, buffer mask = brightest of all 4 bytes. The C kernels differ (multiply keeps only blue!) and are what line drawing (`*_1px`) uses | `blend.cpp` |
+| `blend_every_other_line` copies every row → same as Replace; `blend_every_other_pixel` starts at index 2 and drifts by one per odd row | `blend.cpp:521`, `:537` |
+| Not on `main`: the 2.8+ list code (EEL); decoded and kept | PLAN.md "EEL" |
 
 ## Root · meta · ★ · ✓
 
