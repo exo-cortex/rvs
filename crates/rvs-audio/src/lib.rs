@@ -10,6 +10,10 @@
 //! Several inputs can run at once (`InputId`); every effect picks one,
 //! default = the first. Only views that some effect requested are computed.
 
+pub mod test_signal;
+
+pub use test_signal::TestSignal;
+
 use rvs_core::audio::AudioFrame;
 
 /// Identifies one input (a capture device, a file, a network stream, …).
