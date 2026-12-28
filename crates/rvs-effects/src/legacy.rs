@@ -11,13 +11,18 @@ use rvs_preset::{NodeDoc, PresetDoc, legacy_ids};
 use serde_json::{Value, json};
 
 use crate::meta::effect_list::{EffectList, EffectListConfig};
+use crate::misc::buffer_save::{BufferSave, BufferSaveConfig};
 use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
 use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
 use crate::render::clear_screen::{ClearScreen, ClearScreenConfig};
 use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::fadeout::{Fadeout, FadeoutConfig};
+use crate::trans::fast_brightness::{FastBrightness, FastBrightnessConfig};
 use crate::trans::invert::{Invert, InvertConfig};
+use crate::trans::mirror::{Mirror, MirrorConfig};
+use crate::trans::unique_tone::{UniqueTone, UniqueToneConfig};
+use crate::trans::water::{Water, WaterConfig};
 
 /// Key of nodes whose effect id is unknown to rvs.
 pub const UNKNOWN: &str = "meta/unknown";
@@ -70,12 +75,34 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
                 let (c, enabled) = ClearScreenConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
+            Some(k) if k == BufferSave::INFO.key => node(
+                k,
+                true,
+                to_json(&BufferSaveConfig::from_legacy(data)),
+                vec![],
+            ),
             Some(k) if k == Blur::INFO.key => {
                 let (c, enabled) = BlurConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Fadeout::INFO.key => {
                 node(k, true, to_json(&FadeoutConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == FastBrightness::INFO.key => {
+                let (c, enabled) = FastBrightnessConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == UniqueTone::INFO.key => {
+                let (c, enabled) = UniqueToneConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Water::INFO.key => {
+                let (c, enabled) = WaterConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Mirror::INFO.key => {
+                let (c, enabled) = MirrorConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Invert::INFO.key => {
                 let (c, enabled) = InvertConfig::from_legacy(data);
