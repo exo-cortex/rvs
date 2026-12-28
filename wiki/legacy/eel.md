@@ -1,6 +1,6 @@
 # EEL2 in rvs
 
-> Status: draft · 2026-12-26 · Many details marked (verify) still need checking against vis_avs' EEL2 integration (`avs_eelif.cpp`, `3rdparty/`).
+> Status: draft · 2026-12-28 · syntax verified against WDL-EEL2 sources (M1); runtime semantics still (verify).
 
 ## What it is
 
@@ -9,6 +9,61 @@ with **EEL2** (from REAPER/JSFX, as in CHAVS). All values are `f64`;
 variables are created on first use; statements are separated by `;`; there
 are `if()`, `loop()`, `while()`, memory (`megabuf`, `gmegabuf`), and
 per-effect plus global registers (`reg00..reg99`).
+
+## What vis_avs actually runs
+
+```text
+WDL-EEL2 (vis_avs/avs/3rdparty/WDL-EEL2), patched:
+├─ NSEEL_EEL1_COMPAT_MODE   failed statements are dropped, not the whole block;
+│                           sigmoid/band/bor/exec2/exec3, rand() integer-valued,
+│                           quotes are NOT strings, reg00..reg99 are a plain array
+├─ pre/post-compile hooks   AVS Trans Automation rewrites source first (#define macros)
+├─ AVS functions            getosc/3 getspec/3 gettime/1 getkbmouse/1 (vis_avs/avs/vis_avs/avs_eelif.cpp)
+└─ x86-32 JIT on the x87 FPU
+     sin/cos/tan/sqrt are raw x87 instructions (asm-nseel-x86-gcc.c:109–151)
+     compat mode does not set the FPU control word → precision is whatever the
+     host set (MinGW: 64-bit extended, MSVC: 53-bit) — builds can differ
+```
+
+**Maths policy (decided, `decisions/0003`):** IEEE f64 with `libm`, not x87 emulation.
+Last-bit differences to vis_avs are accepted for EEL results; non-EEL pixel code
+stays bit-exact. Oracle tests compare EEL values with a tolerance.
+
+## Syntax (verified, M1: `crates/rvs-eel`)
+
+**Statements.** The block is split at top-level `;` (outside `()`/`[]`), each
+statement compiles alone, failures are dropped silently
+(`nseel-compiler.c:4651`, `:4985`). Authors rely on this: `£ Sphere 1;` is a
+"comment" that EEL drops.
+
+**Tokens** (`nseel-eval.c`, `nseel_simple_tokenizer` / `nseellex`):
+
+| rule | consequence |
+|---|---|
+| word = `[A-Za-z0-9_.#$]+` | `a.b` is one name; `1e5`, `1x`, `0.1.5` are errors (no exponent notation) |
+| numbers via `atof`, hex `0x`/`$x` via 32-bit `strtoul` | `0xFFFFFFFFFF` saturates to 4294967295 |
+| `$pi` `$e` `$phi` (any case), `$'c'` (signed char), `$~N` = 2^N−1 (N ≤ 53) | other `$…` is an error |
+| bytes ≥ 0x80 are neither space nor letters (signed `char`) | NBSP (0xA0) breaks a statement |
+| comments `//…` and `/*…*/`; no strings in compat mode | `"` and `'` are errors |
+
+**Grammar** (rebuilt from `y.tab.c`), loosest first; note the unusual levels:
+
+```text
+ ;   ?:   (&& ||  same level)   (< > <= >= == === != !==)   (& | ~xor)
+ +   -    *   /   (% << >>)   ^ (left-assoc)   unary + - !   assignment   [] ()
+     ▲ '-' binds tighter than '+', '/' tighter than '*' → a+b-c = a+(b-c)
+```
+
+Assignment sits *inside* operands: `a + b = 1 + 2` is `a + (b = (1 + 2))`.
+Places: names, calls (`megabuf(i) = x`), `(expr)`, `x[i]`. Legacy presets keep
+this grammar; new rvs code gets conventional precedence with the legacy
+grammar as an opt-in (`decisions/0003`, P7). `f()` counts as one
+parameter. `while (cond) (body)` is the only `f(a)(b)` form.
+
+**Callable names** (`crates/rvs-eel/src/functions.rs`): special forms
+`if while loop assign equal below above bnot megabuf gmegabuf pow`, the
+`fnTable1` built-ins, and the 4 AVS functions. Unknown name or wrong count →
+statement dropped.
 
 ## Where code runs
 
@@ -52,16 +107,15 @@ order. **Purity analysis** in `rvs-eel`:
 Alternative for a fast start (open question 3): FFI to the C `nseel` used by
 vis_avs, swapped out later.
 
-## Semantics checklist (verify each against vis_avs)
+## Semantics checklist (runtime, verify in M2/M3)
 
-* [ ] Variable names case-insensitive? Max length?
-* [ ] `if(c, a, b)`: are both branches evaluated? (EEL2 short-circuits; the old AVS evaluator may not have.)
-* [ ] `==` on floats uses an epsilon (EEL2 `equal()` tolerance 0.00001?)
-* [ ] Integer ops (`%`, `|`, `&`) truncate operands, and how (toward zero?).
-* [ ] `rand(x)`: MSVC `rand()` scaled how? Same stream as effect `rand()` calls?
-* [ ] `megabuf` size and per-effect vs global scope; `gmegabuf` lifetime across preset switches.
-* [ ] Built-ins: `getosc`, `getspec`, `gettime`, `getkbmouse`, `sigmoid`,
-      `invsqrt`, `exec2/3`, `assign`, `band/bor/bnot`, …
-* [ ] Constants: `$PI`, `$E`, `$PHI`.
-* [ ] Comments `//` and `/* */`; AVS Trans Automation preprocessing order.
+* [x] Variable names: identifiers may contain `.`; compared case-insensitively **(verify for variables)**.
+* [ ] `if(c, a, b)` and `?:` short-circuit (EEL2) — confirm in compat mode.
+* [ ] `==` tolerance `NSEEL_CLOSEFACTOR` (0.00001?), `===` exact.
+* [ ] Integer ops (`%`, `|`, `&`, `~`, `<<`, `>>`): conversion and rounding (x87 `fistp` → round-to-nearest?).
+* [x] `rand(x)`: compat mode = `genrand_int32() % (int)max(floor(x), 1)` (Mersenne Twister, `nseel-cfunc.c:105`).
+* [ ] `megabuf` size, `gmegabuf`/`gmem` scope, `reg00..99` = `__nseel_global_regs` (one array per process!).
+* [x] Built-in list and arities (see `functions.rs`).
+* [x] Constants `$PI`, `$E`, `$PHI`.
+* [x] Comments `//`, `/* */`. AVS Trans Automation preprocessing: needed for 542 presets (4.9 %), see `wiki/corpus/eel-compile.md`.
 * [ ] Division by zero result; NaN handling in coordinates.
