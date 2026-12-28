@@ -2,28 +2,22 @@
 //! drop, as Markdown.
 //!
 //! ```text
-//! eel-corpus <dir|file>...      (dedupes presets by content)
+//! eel-corpus [--run] <dir|file>...      (dedupes presets by content)
+//!   --run   also execute every effect's code once (init, frame, beat,
+//!           point × 3) with silent audio, to find panics and slow code
 //! ```
 //!
-//! The per-effect code decoders below mirror vis_avs' `load_legacy`; they
-//! move to `rvs-effects` once those effects exist.
+//! The per-effect code decoders live in the crate's lib.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use preset_stats::{Dedupe, preset_files};
-use rvs_eel::{CompileError, Program};
-use rvs_preset::legacy::{self, LegacyBody, LegacyNode};
-use rvs_preset::legacy_ids;
-
-/// One code field of one effect instance.
-struct Block {
-    effect: &'static str,
-    field: &'static str,
-    code: Vec<u8>,
-}
+use preset_stats::{Block, Dedupe, eel_blocks, preset_files};
+use rvs_core::frame::Globals;
+use rvs_eel::{CompileError, NoHost, Program, Vm};
+use rvs_preset::legacy;
 
 #[derive(Default)]
 struct FieldStats {
@@ -47,18 +41,42 @@ struct Stats {
     dropped: [usize; 2],
     segments: [usize; 2],
     syntax_samples: Vec<String>,
+    /// Calls per function in statements that compile, and presets using it.
+    calls: HashMap<String, (usize, usize)>,
     /// Syntax errors (presets without AVS Trans) by the byte where parsing failed.
     syntax_at: BTreeMap<String, usize>,
     bytes: usize,
+    run: Option<RunStats>,
+}
+
+#[derive(Default)]
+struct RunStats {
+    presets: usize,
+    time: std::time::Duration,
+    panics: Vec<String>,
+    slowest: Vec<(std::time::Duration, String)>,
 }
 
 fn main() -> ExitCode {
-    let roots: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let mut run = false;
+    let mut roots = Vec::new();
+    for arg in std::env::args_os().skip(1) {
+        if arg == "--run" {
+            run = true;
+        } else {
+            roots.push(PathBuf::from(arg));
+        }
+    }
     if roots.is_empty() {
-        eprintln!("usage: eel-corpus <dir|file>...");
+        eprintln!("usage: eel-corpus [--run] <dir|file>...");
         return ExitCode::FAILURE;
     }
     let mut stats = Stats::default();
+    if run {
+        stats.run = Some(RunStats::default());
+        // Panics are counted per preset; keep stderr quiet.
+        std::panic::set_hook(Box::new(|_| {}));
+    }
     let mut seen = Dedupe::default();
     let mut compile_time = std::time::Duration::ZERO;
     for path in preset_files(&roots) {
@@ -72,176 +90,86 @@ fn main() -> ExitCode {
             continue;
         };
         stats.presets += 1;
-        let mut blocks = Vec::new();
-        let mut avstrans = false;
-        for node in &preset.effects {
-            collect_blocks(node, &mut blocks, &mut avstrans);
-        }
+        let (blocks, avstrans) = eel_blocks(&preset);
         stats.with_avstrans += usize::from(avstrans);
         stats.with_code += usize::from(blocks.iter().any(|b| !b.code.is_empty()));
         let t = Instant::now();
-        for b in &blocks {
-            let program = Program::compile(&b.code);
-            stats.add(b, &program, avstrans);
-        }
+        let programs: Vec<_> = blocks.iter().map(|b| Program::compile(&b.code)).collect();
         compile_time += t.elapsed();
+        let mut used = std::collections::HashSet::new();
+        for (b, program) in blocks.iter().zip(&programs) {
+            stats.add(b, program, avstrans);
+            for e in program.statements() {
+                e.walk(&mut |e| {
+                    if let rvs_eel::Expr::Call { name, .. } = e {
+                        let name = name.to_ascii_lowercase();
+                        stats.calls.entry(name.clone()).or_default().0 += 1;
+                        used.insert(name);
+                    }
+                });
+            }
+        }
+        for name in used {
+            stats.calls.entry(name).or_default().1 += 1;
+        }
+        if let Some(r) = &mut stats.run {
+            r.run_preset(&blocks, &path.display().to_string());
+        }
     }
     stats.report(compile_time);
     ExitCode::SUCCESS
 }
 
-fn collect_blocks(node: &LegacyNode, out: &mut Vec<Block>, avstrans: &mut bool) {
-    let key = legacy_ids::lookup(&node.id).map_or("", |k| k.key);
-    match &node.body {
-        LegacyBody::List(list) => {
-            if let Some(code) = &list.header.code {
-                out.push(Block {
-                    effect: key,
-                    field: "init",
-                    code: code.init.clone(),
-                });
-                out.push(Block {
-                    effect: key,
-                    field: "frame",
-                    code: code.frame.clone(),
-                });
+impl RunStats {
+    /// Run each effect instance in its own VM, sharing one `Globals`, in
+    /// the order a frame would: init, frame, beat, then point three times.
+    fn run_preset(&mut self, blocks: &[Block], path: &str) {
+        let t = Instant::now();
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut globals = Globals::default();
+            let mut host = NoHost::default();
+            let mut i = 0;
+            while i < blocks.len() {
+                let instance = blocks[i].instance;
+                let fields: Vec<&Block> = blocks[i..]
+                    .iter()
+                    .take_while(|b| b.instance == instance)
+                    .collect();
+                i += fields.len();
+                let mut vm = Vm::new();
+                let order = [
+                    ("init", 1),
+                    ("frame", 1),
+                    ("code", 1),
+                    ("beat", 1),
+                    ("point", 3),
+                ];
+                let compiled: Vec<_> = order
+                    .iter()
+                    .filter_map(|&(f, n)| {
+                        fields
+                            .iter()
+                            .find(|b| b.field == f)
+                            .map(|b| (vm.compile(&b.code), n))
+                    })
+                    .collect();
+                for (c, n) in &compiled {
+                    for _ in 0..*n {
+                        vm.run(c, &mut globals, &mut host);
+                    }
+                }
             }
-            for child in &list.children {
-                collect_blocks(child, out, avstrans);
-            }
+        }));
+        let elapsed = t.elapsed();
+        self.presets += 1;
+        self.time += elapsed;
+        if result.is_err() {
+            self.panics.push(path.to_string());
         }
-        LegacyBody::Payload(data) => {
-            *avstrans |= key == "misc/avs-trans";
-            for (field, code) in decode_code(key, data) {
-                out.push(Block {
-                    effect: key,
-                    field,
-                    code,
-                });
-            }
-        }
+        self.slowest.push((elapsed, path.to_string()));
+        self.slowest.sort_by_key(|a| std::cmp::Reverse(a.0));
+        self.slowest.truncate(10);
     }
-}
-
-const PBFI: [&str; 4] = ["point", "frame", "beat", "init"];
-
-/// Code fields of one effect payload (`vis_avs/avs/vis_avs/e_*.cpp`, `load_legacy`).
-fn decode_code(key: &str, d: &[u8]) -> Vec<(&'static str, Vec<u8>)> {
-    let mut r = Reader { d, pos: 0 };
-    let fields: &[&'static str] = match key {
-        // e_superscope.cpp, e_dynamicmovement.cpp, e_colormodifier.cpp, e_dynamicdistancemodifier.cpp
-        "render/superscope"
-        | "trans/dynamic-movement"
-        | "trans/color-modifier"
-        | "trans/dynamic-distance-modifier" => return r.versioned_or_fixed(&PBFI),
-        // e_dynamicshift.cpp
-        "trans/dynamic-shift" => return r.versioned_or_fixed(&["init", "frame", "beat"]),
-        // e_movement.cpp:  effect id 32767 = custom code
-        "trans/movement" => return r.movement(),
-        // e_bump.cpp: 7 ints, then sized strings
-        "trans/bump" => {
-            r.pos = 28;
-            return ["frame", "beat", "init"]
-                .iter()
-                .map(|&f| (f, r.sized()))
-                .collect();
-        }
-        // e_texer2.cpp: version, 260-byte path, 4 ints
-        "render/texer-ii" => {
-            r.pos = 4 + 260 + 16;
-            return ["init", "frame", "beat", "point"]
-                .iter()
-                .map(|&f| (f, r.sized()))
-                .collect();
-        }
-        // e_triangle.cpp
-        "render/triangle" => &["init", "frame", "beat", "point"],
-        // e_globalvariables.cpp: load time + 24 unused bytes
-        "misc/global-variables" => {
-            r.pos = 28;
-            &["init", "frame", "beat"]
-        }
-        _ => return Vec::new(),
-    };
-    fields.iter().map(|&f| (f, r.nul_terminated())).collect()
-}
-
-struct Reader<'a> {
-    d: &'a [u8],
-    pos: usize,
-}
-
-impl Reader<'_> {
-    /// `Effect::string_load_legacy` (`vis_avs/avs/vis_avs/effect.cpp:208`).
-    fn sized(&mut self) -> Vec<u8> {
-        let left = self.d.len().saturating_sub(self.pos);
-        if left < 4 {
-            return Vec::new();
-        }
-        let size = u32::from_le_bytes(self.d[self.pos..self.pos + 4].try_into().unwrap_or([0; 4]))
-            as usize;
-        let start = self.pos + 4;
-        // vis_avs compares against the bytes left *including* the length field.
-        if size > 0 && left >= size {
-            self.pos = start + size;
-            let s = &self.d[start.min(self.d.len())..self.pos.min(self.d.len())];
-            cut_nul(s).to_vec()
-        } else {
-            self.pos = start;
-            Vec::new()
-        }
-    }
-
-    /// `Effect::string_nt_load_legacy`
-    fn nul_terminated(&mut self) -> Vec<u8> {
-        let s = cut_nul(self.d.get(self.pos..).unwrap_or_default());
-        if self.pos < self.d.len() {
-            self.pos += s.len() + 1;
-        }
-        s.to_vec()
-    }
-
-    /// Version byte 1 → sized strings; otherwise fixed 256-byte C strings.
-    fn versioned_or_fixed(&mut self, fields: &[&'static str]) -> Vec<(&'static str, Vec<u8>)> {
-        if self.d.first() == Some(&1) {
-            self.pos = 1;
-            return fields.iter().map(|&f| (f, self.sized())).collect();
-        }
-        if self.d.len() < 256 * fields.len() {
-            return Vec::new();
-        }
-        fields
-            .iter()
-            .enumerate()
-            .map(|(i, &f)| (f, cut_nul(&self.d[i * 256..(i + 1) * 256]).to_vec()))
-            .collect()
-    }
-
-    /// `E_Movement::load_legacy` (`vis_avs/avs/vis_avs/e_movement.cpp`).
-    fn movement(&mut self) -> Vec<(&'static str, Vec<u8>)> {
-        if self.d.get(..4) != Some(&32767i32.to_le_bytes()) {
-            return Vec::new();
-        }
-        self.pos = 4;
-        let mut fixed = 256;
-        if self.d[self.pos..].starts_with(b"!rect ") {
-            self.pos += 6;
-            fixed -= 6;
-        }
-        let code = if self.d.get(self.pos) == Some(&1) {
-            self.pos += 1;
-            self.sized()
-        } else if self.d.len() - self.pos >= 256 {
-            cut_nul(&self.d[self.pos..self.pos + fixed]).to_vec()
-        } else {
-            Vec::new()
-        };
-        vec![("code", code)]
-    }
-}
-
-fn cut_nul(s: &[u8]) -> &[u8] {
-    s.iter().position(|&b| b == 0).map_or(s, |n| &s[..n])
 }
 
 fn error_kind(e: &CompileError) -> &'static str {
@@ -341,6 +269,14 @@ impl Stats {
             "| compile time (all blocks) | {:.0} ms |",
             time.as_secs_f64() * 1000.0
         );
+        if let Some(r) = &self.run {
+            println!(
+                "| run: presets / total time | {} / {:.0} ms |",
+                r.presets,
+                r.time.as_secs_f64() * 1000.0
+            );
+            println!("| run: panics | {} |", r.panics.len());
+        }
 
         println!("\n## Per effect and field\n");
         println!("| effect | field | blocks | non-empty | statements | dropped | why |");
@@ -375,12 +311,31 @@ impl Stats {
             }
         }
 
+        println!("\n## Function calls (statements that compile)\n");
+        println!("| function | calls | presets |\n|---|---:|---:|");
+        let mut rows: Vec<_> = self.calls.iter().collect();
+        rows.sort_by(|a, b| b.1.1.cmp(&a.1.1).then(a.0.cmp(b.0)));
+        for (n, (c, p)) in rows {
+            println!("| `{n}` | {c} | {p} |");
+        }
+
         println!("\n## Syntax errors by failing byte (presets without AVS Trans)\n");
         println!("| byte | statements |\n|---|---:|");
         let mut rows: Vec<_> = self.syntax_at.iter().collect();
         rows.sort_by(|a, b| b.1.cmp(a.1));
         for (k, n) in rows.iter().take(25) {
             println!("| {} | {n} |", k.replace('|', "\\|"));
+        }
+
+        if let Some(r) = &self.run {
+            println!("\n## Run: slowest presets (init, frame, beat, point × 3)\n");
+            println!("| ms | preset |\n|---:|---|");
+            for (t, p) in &r.slowest {
+                println!("| {:.1} | `{p}` |", t.as_secs_f64() * 1000.0);
+            }
+            for p in &r.panics {
+                println!("* panic: `{p}`");
+            }
         }
 
         println!("\n## Syntax error samples (presets without AVS Trans)\n");

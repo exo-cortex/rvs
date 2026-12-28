@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 rvs-preset.workspace = true
 rvs-eel = { path = "../../crates/rvs-eel" }
+rvs-core.workspace = true
 
 [lints]
 workspace = true
