@@ -3,16 +3,19 @@
 //! ```text
 //!  prepare (control, whole tree)              render (pixels, whole tree)
 //!  ─────────────────────────────              ───────────────────────────
-//!  root: skip disabled children,              root: [clear] → children
-//!        beat changes don't propagate         list Inline: children on the parent's buffers
-//!  list: decide ListFrame; if it runs:        list Own:    [resize/clear] → blend in →
-//!        local beat + RenderState::ZERO,                   children on own buffer → blend out
-//!        children, restore both
+//!  root, and every list that runs:            root: [clear] → children
+//!    local beat + RenderState::ZERO,          list Inline: children on the parent's buffers
+//!    children, restore both                   list Own:    [resize/clear] → blend in →
+//!  disabled effects are skipped; lists                     children on own buffer → blend out
+//!    always run their control step
 //! ```
 //!
-//! Mirrors `E_Root::render` and `E_EffectList::render`
-//! (`vis_avs/avs/vis_avs/e_root.cpp`, `e_effectlist.cpp:107`). In pre-init
-//! frames only `prepare` runs.
+//! Follows the **original AVS 2.81** `C_RenderListClass::render` (`r_list.cpp`
+//! in vis_avs' first commit), where the root is a list with `isroot` and
+//! every effect checks its own enabled flag. vis_avs deviates (its `E_Root`
+//! skips disabled children and ignores beat flags; its effects mostly don't
+//! check `enabled`): see `wiki/effects/misc-meta.md`. In pre-init frames
+//! only `prepare` runs.
 
 use rvs_core::backend::CpuDevice;
 use rvs_core::frame::{FrameCx, RenderState, SetupCx};
@@ -20,6 +23,8 @@ use rvs_core::{Cpu, CpuTarget, Effect, Prepared, Px, Size};
 use rvs_effects::blend::list_blend;
 use rvs_effects::meta::effect_list::{EffectList, EffectListConfig, ListFrame};
 use rvs_effects::misc::{comment::Comment, custom_bpm::CustomBpm, set_render_mode::SetRenderMode};
+use rvs_effects::render::clear_screen::ClearScreen;
+use rvs_effects::trans::{blur::Blur, fadeout::Fadeout, invert::Invert};
 use rvs_preset::{NodeDoc, PresetDoc};
 
 use crate::{Node, Registry};
@@ -30,6 +35,10 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<Comment>();
     r.register::<CustomBpm>();
     r.register::<SetRenderMode>();
+    r.register::<ClearScreen>();
+    r.register::<Blur>();
+    r.register::<Fadeout>();
+    r.register::<Invert>();
     r
 }
 
@@ -52,7 +61,6 @@ enum CpuNode {
     List(Box<ListNode>),
     /// Not ported yet: does nothing. Only in lenient builds.
     Missing {
-        enabled: bool,
         key: String,
     },
 }
@@ -131,17 +139,9 @@ impl CpuTree {
         out
     }
 
-    /// Control step for the whole tree (`E_Root::render` minus pixels).
+    /// Control step for the whole tree (the root list's run minus pixels).
     pub fn prepare(&mut self, cx: &mut FrameCx<'_>) {
-        for child in &mut self.children {
-            if !child.enabled() {
-                continue;
-            }
-            // The root ignores the beat flags children return.
-            let beat = cx.beat;
-            child.prepare(cx);
-            cx.beat = beat;
-        }
+        prepare_children(&mut self.children, cx);
     }
 
     /// Pixel step; call after [`prepare`](CpuTree::prepare) for the same frame.
@@ -150,10 +150,25 @@ impl CpuTree {
             target.front_mut().fill(Px::BLACK);
         }
         for child in &mut self.children {
-            if child.enabled() {
-                child.render(target);
-            }
+            child.render(target);
         }
+    }
+}
+
+/// Children of the root or of a running list: beat changes stay inside, the
+/// render state starts at zero and is restored afterwards (`r_list.cpp`).
+fn prepare_children(children: &mut [CpuNode], cx: &mut FrameCx<'_>) {
+    let beat = cx.beat;
+    let render = *cx.render;
+    if !cx.preinit {
+        *cx.render = RenderState::ZERO;
+    }
+    for child in children {
+        child.prepare(cx);
+    }
+    cx.beat = beat;
+    if !cx.preinit {
+        *cx.render = render;
     }
 }
 
@@ -189,7 +204,6 @@ fn build_nodes(
                     node: node.map_err(bad)?,
                 },
                 None => CpuNode::Missing {
-                    enabled: d.enabled,
                     key: key.to_owned(),
                 },
             }
@@ -200,29 +214,29 @@ fn build_nodes(
 }
 
 impl CpuNode {
-    fn enabled(&self) -> bool {
-        match self {
-            CpuNode::Effect { enabled, .. } | CpuNode::Missing { enabled, .. } => *enabled,
-            CpuNode::List(l) => l.enabled,
-        }
-    }
-
     fn prepare(&mut self, cx: &mut FrameCx<'_>) {
         match self {
-            CpuNode::Effect { enabled, node } => {
-                cx.enabled = *enabled;
+            CpuNode::Effect {
+                enabled: true,
+                node,
+            } => {
+                cx.enabled = true;
                 node.prepare(cx);
             }
             CpuNode::List(l) => l.prepare(cx),
-            CpuNode::Missing { .. } => {}
+            // Original AVS effects return early when disabled.
+            CpuNode::Effect { enabled: false, .. } | CpuNode::Missing { .. } => {}
         }
     }
 
     fn render(&mut self, target: &mut CpuTarget<'_>) {
         match self {
-            CpuNode::Effect { node, .. } => node.render(target),
+            CpuNode::Effect {
+                enabled: true,
+                node,
+            } => node.render(target),
             CpuNode::List(l) => l.render(target),
-            CpuNode::Missing { .. } => {}
+            CpuNode::Effect { enabled: false, .. } | CpuNode::Missing { .. } => {}
         }
     }
 }
@@ -237,22 +251,8 @@ impl ListNode {
         if !matches!(self.frame, Some(ListFrame::Own { .. })) {
             self.buffer = Vec::new(); // freed when disabled or Inline
         }
-        if self.frame.is_none() {
-            return;
-        }
-        // `is_beat` and `g_line_blend_mode` are local to the list's run.
-        let beat = cx.beat;
-        let render = *cx.render;
-        if !cx.preinit {
-            *cx.render = RenderState::ZERO;
-        }
-        // Inside lists every child runs and checks its enabled flag itself.
-        for child in &mut self.children {
-            child.prepare(cx);
-        }
-        cx.beat = beat;
-        if !cx.preinit {
-            *cx.render = render;
+        if self.frame.is_some() {
+            prepare_children(&mut self.children, cx);
         }
     }
 
@@ -329,6 +329,113 @@ impl ListNode {
             out
         };
         self.buffer_size = size;
+    }
+}
+
+/// Runs one preset frame by frame on the CPU, owning everything a frame
+/// needs (buffers, globals, render state). For tools, tests and viewers;
+/// the [`Engine`](crate::Engine) will own the same pieces later.
+#[derive(Debug)]
+pub struct CpuPlayer {
+    tree: CpuTree,
+    size: Size,
+    front: Vec<Px>,
+    back: Vec<Px>,
+    buffers: [Option<rvs_core::Image>; rvs_core::types::GLOBAL_BUFFERS],
+    globals: rvs_core::frame::Globals,
+    render: RenderState,
+    rng: rvs_core::frame::LegacyRng,
+    frame: u64,
+}
+
+/// No external files yet: effects that need images get an error.
+#[derive(Debug)]
+struct NoResources;
+
+impl rvs_core::frame::Resources for NoResources {
+    fn image(&self, name: &str) -> Result<rvs_core::Image, rvs_core::frame::ResourceError> {
+        Err(rvs_core::frame::ResourceError {
+            name: name.into(),
+            reason: "resources are not implemented yet".into(),
+        })
+    }
+}
+
+impl CpuPlayer {
+    /// With `allow_missing`, effects that aren't ported yet are no-ops.
+    pub fn new(doc: &PresetDoc, size: Size, allow_missing: bool) -> Result<Self, BuildError> {
+        let mut globals = rvs_core::frame::Globals::default();
+        let mut dev = CpuDevice { threads: 1 };
+        let mut cx = SetupCx {
+            size,
+            globals: &mut globals,
+            resources: &NoResources,
+        };
+        let tree = CpuTree::build(doc, &registry(), &mut cx, &mut dev, allow_missing)?;
+        Ok(CpuPlayer {
+            tree,
+            size,
+            front: vec![Px::BLACK; size.area()],
+            back: vec![Px::BLACK; size.area()],
+            buffers: Default::default(),
+            globals,
+            render: RenderState::ZERO,
+            rng: rvs_core::frame::LegacyRng::new(0),
+            frame: 0,
+        })
+    }
+
+    pub fn size(&self) -> Size {
+        self.size
+    }
+
+    /// Effects running as no-ops.
+    pub fn missing(&self) -> Vec<&str> {
+        self.tree.missing()
+    }
+
+    /// New output size; the image starts black (list buffers resample).
+    pub fn resize(&mut self, size: Size) {
+        if size != self.size {
+            self.size = size;
+            self.front = vec![Px::BLACK; size.area()];
+            self.back = vec![Px::BLACK; size.area()];
+        }
+    }
+
+    /// Render the next frame and return it (`0x00RRGGBB` pixels, row-major).
+    pub fn step(&mut self, audio: &rvs_core::audio::AudioFrame, seconds: f64, dt: f64) -> &[Px] {
+        let mut cx = FrameCx {
+            size: self.size,
+            audio,
+            beat: audio.beat,
+            preinit: false,
+            time: rvs_core::FrameTime {
+                index: self.frame,
+                seconds,
+                dt,
+            },
+            enabled: true,
+            render: &mut self.render,
+            globals: &mut self.globals,
+            rng: &mut self.rng,
+        };
+        self.tree.prepare(&mut cx);
+        let swapped = {
+            let mut target = CpuTarget::new(
+                self.size,
+                &mut self.front,
+                &mut self.back,
+                &mut self.buffers,
+            );
+            self.tree.render(&mut target);
+            target.swapped()
+        };
+        if swapped {
+            std::mem::swap(&mut self.front, &mut self.back);
+        }
+        self.frame += 1;
+        &self.front
     }
 }
 
@@ -537,14 +644,25 @@ mod tests {
     }
 
     #[test]
-    fn root_skips_disabled_children() {
+    fn on_beat_enables_a_disabled_list_at_the_root_too() {
         let mut l = list(
             json!({"output_blend": "Replace", "on_beat": true}),
             vec![n("test/fill", json!({"color": 1}), vec![])],
         );
         l.enabled = false;
-        // At the root, on-beat can't enable a disabled list (vis_avs behaviour).
-        assert_eq!(run(vec![l], &[true]), [0x0010_0000]);
+        // Original AVS: the root is a list; vis_avs' E_Root would skip it.
+        assert_eq!(run(vec![l], &[false, true]), [0x0010_0000, 1]);
+    }
+
+    #[test]
+    fn disabled_effects_are_skipped_inside_lists() {
+        let mut fill = n("test/fill", json!({"color": 1}), vec![]);
+        fill.enabled = false;
+        let l = list(
+            json!({"input_blend": "Replace", "output_blend": "Replace"}),
+            vec![fill],
+        );
+        assert_eq!(run(vec![l], &[false]), [0x0010_0000]);
     }
 
     #[test]

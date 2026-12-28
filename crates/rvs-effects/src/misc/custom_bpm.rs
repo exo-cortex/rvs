@@ -3,8 +3,8 @@
 //!
 //! vis_avs returns `SET_BEAT` / `CLR_BEAT` and the enclosing list applies it
 //! to its local `is_beat`; here the effect writes `FrameCx::beat` and the
-//! engine restores it when the list ends. Like vis_avs, it does not check
-//! its own enabled flag (inside lists) **(verify)**.
+//! engine restores it when the list ends (the root included, as in the
+//! original AVS; vis_avs' root ignores these flags).
 
 use rvs_core::frame::{FrameCx, SetupCx};
 use rvs_core::params::{ParamKind, ParamSpec};

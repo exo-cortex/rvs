@@ -85,9 +85,9 @@ pub struct FrameCx<'a> {
     /// logic, skip pixel work.
     pub preinit: bool,
     pub time: FrameTime,
-    /// The current node's enabled flag, set by the engine before each
-    /// `prepare`. Legacy semantics: the root skips disabled effects, but
-    /// inside an Effect List every child runs and checks this itself.
+    /// The current node's enabled flag. The engine skips disabled effects
+    /// (original AVS: each effect returns early), so this matters only to
+    /// Effect Lists, which run anyway because on-beat frames can enable them.
     pub enabled: bool,
     pub render: &'a mut RenderState,
     pub globals: &'a mut Globals,

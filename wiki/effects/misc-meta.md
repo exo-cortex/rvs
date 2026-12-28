@@ -30,12 +30,25 @@ The heart of preset structure.
 |---|---|
 | Disabled list: children don't run, own framebuffer freed (re-enabled → starts black) | `e_effectlist.cpp:254` |
 | Input = output = Replace: children run on the parent's buffers, no own buffer; the clear check in that branch can never fire (`input != Replace` inside `input == Replace`) | `e_effectlist.cpp:150` |
-| On-beat frames count down every frame the list runs, may go negative; they also enable a disabled list **inside** a list, but never at the root (the root skips disabled children) | `:117`, `e_root.cpp` |
-| Beat changes (Custom BPM) and `g_line_blend_mode` (Set Render Mode) are local to one list run; each list resets the render mode to 0 for its children. The root ignores children's beat flags | `:165`, `:367` |
+| On-beat frames count down every frame the list runs, may go negative, and enable a disabled list | `:117` |
+| Beat changes (Custom BPM) and `g_line_blend_mode` (Set Render Mode) are local to one list run; each list, the root included, resets the render mode to 0 for its children | `:165`, `:367` |
 | Resize: new buffer black, or nearest-neighbour resample of the old one if the list doesn't clear (`config_reuseonresize`, default on) | `:269` |
-| Whole-buffer blends run the **SSE** kernels (`SIMD_MODE_X86_SSE`): multiply `(a·b)>>8`, adjustable `sat(a·v+b·(255−v))>>8`, buffer mask = brightest of all 4 bytes. The C kernels differ (multiply keeps only blue!) and are what line drawing (`*_1px`) uses | `blend.cpp` |
-| `blend_every_other_line` copies every row → same as Replace; `blend_every_other_pixel` starts at index 2 and drifts by one per odd row | `blend.cpp:521`, `:537` |
+| List blends (original, MMX): multiply `(a·b)>>8`, adjustable `(src·v + dst·(255−v))>>8` (v = 0 darkens slightly, not Ignore), 50/50 and Additive skip the last `n % 4` pixels, Multiply/Adjustable the last `n % 2`. Line blends (`BLEND_LINE`: lines, Clear Screen "Default") use a float table `(a/255.0)·b` and weight the *existing* pixel by `v` | `r_defs.h`, `r_list.cpp:576` |
+| Every Other Line copies rows 0, 2, 4, …; Every Other Pixel is a checkerboard (`(y & 1) + 2k`). vis_avs breaks both (copies every row; drifting pattern) | `r_list.cpp:617` |
+| Buffer blend: the saved buffer index is 0-based (combo box index); vis_avs subtracts 1 again, so its default never blends | `r_list.cpp:1149` |
 | Not on `main`: the 2.8+ list code (EEL); decoded and kept | PLAN.md "EEL" |
+
+**rvs follows the original AVS 2.81 here, not vis_avs** (original sources:
+vis_avs' first commit, `avs/vis_avs/r_list.cpp`, `r_clear.cpp`):
+
+| | original AVS (rvs) | vis_avs today |
+|---|---|---|
+| disabled effect inside a list | skipped: every effect checks its own flag (`r_clear.cpp:115`) | still runs: 64 of 68 effects don't check `enabled` |
+| root | a list with `isroot`: clear, render mode reset, beat flags propagate | `E_Root`: skips disabled children, ignores beat flags, no render-mode reset |
+| disabled list with on-beat at the root | runs on beats | never runs |
+
+Golden frames from vis_avs will differ for presets that hit these cases;
+worth reporting upstream.
 
 ## Root · meta · ★ · ✓
 
