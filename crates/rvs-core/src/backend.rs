@@ -56,6 +56,7 @@ pub struct CpuTarget<'a> {
     front: &'a mut [Px],
     back: &'a mut [Px],
     pub buffers: &'a mut [Option<Image>; GLOBAL_BUFFERS],
+    swapped: bool,
 }
 
 impl<'a> CpuTarget<'a> {
@@ -72,7 +73,24 @@ impl<'a> CpuTarget<'a> {
             front,
             back,
             buffers,
+            swapped: false,
         }
+    }
+
+    pub fn front(&self) -> &[Px] {
+        self.front
+    }
+
+    /// Front buffer and the global buffers at once (blends that read a
+    /// buffer as mask while writing the front).
+    pub fn front_and_buffers(&mut self) -> (&mut [Px], &[Option<Image>; GLOBAL_BUFFERS]) {
+        (self.front, self.buffers)
+    }
+
+    /// Odd number of [`swap`](CpuTarget::swap)s so far: the image is in the
+    /// buffer that was `back` at construction.
+    pub fn swapped(&self) -> bool {
+        self.swapped
     }
 
     /// In-place effects (Invert, Fadeout, renders) work here.
@@ -87,5 +105,6 @@ impl<'a> CpuTarget<'a> {
 
     pub fn swap(&mut self) {
         std::mem::swap(&mut self.front, &mut self.back);
+        self.swapped = !self.swapped;
     }
 }

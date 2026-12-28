@@ -24,12 +24,19 @@ pub struct RenderState {
     pub line_width: u8,
 }
 
+impl RenderState {
+    /// `g_line_blend_mode = 0`: the value at preset start and what every
+    /// Effect List sets for its children (`vis_avs/avs/vis_avs/e_effectlist.cpp:367`).
+    /// Line width 0 is kept as is; line drawers treat it like 1 **(verify)**.
+    pub const ZERO: RenderState = RenderState {
+        line_blend: BlendMode::Replace,
+        line_width: 0,
+    };
+}
+
 impl Default for RenderState {
     fn default() -> Self {
-        RenderState {
-            line_blend: BlendMode::Replace,
-            line_width: 1,
-        }
+        RenderState::ZERO
     }
 }
 
@@ -78,6 +85,10 @@ pub struct FrameCx<'a> {
     /// logic, skip pixel work.
     pub preinit: bool,
     pub time: FrameTime,
+    /// The current node's enabled flag, set by the engine before each
+    /// `prepare`. Legacy semantics: the root skips disabled effects, but
+    /// inside an Effect List every child runs and checks this itself.
+    pub enabled: bool,
     pub render: &'a mut RenderState,
     pub globals: &'a mut Globals,
     pub rng: &'a mut LegacyRng,

@@ -205,6 +205,162 @@ pub trait Params {
     fn list_op(&mut self, path: &ParamPath, op: ListOp) -> Result<(), ParamError>;
 }
 
+/// [`Params`] for flat configs through serde, until `#[derive(Params)]`
+/// exists: every schema key is a top-level field that serializes as its
+/// kind says (`Bool` → bool, `Int` → integer, `Float` → number, `Color` →
+/// `"#rrggbb"`, `Text` → string, `Select` → the option name).
+///
+/// ```ignore
+/// impl_params_via_serde!(MyConfig, MY_SCHEMA);
+/// ```
+#[macro_export]
+macro_rules! impl_params_via_serde {
+    ($ty:ty, $schema:expr) => {
+        impl $crate::params::Params for $ty {
+            fn schema() -> &'static [$crate::params::ParamSpec] {
+                $schema
+            }
+            fn get(
+                &self,
+                path: &$crate::params::ParamPath,
+            ) -> Result<$crate::params::ParamValue, $crate::params::ParamError> {
+                $crate::params::serde_get(self, $schema, path)
+            }
+            fn set(
+                &mut self,
+                path: &$crate::params::ParamPath,
+                value: $crate::params::ParamValue,
+            ) -> Result<(), $crate::params::ParamError> {
+                $crate::params::serde_set(self, $schema, path, value)
+            }
+            fn list_op(
+                &mut self,
+                path: &$crate::params::ParamPath,
+                _op: $crate::params::ListOp,
+            ) -> Result<(), $crate::params::ParamError> {
+                Err($crate::params::ParamError::NoSuchPath(path.to_string()))
+            }
+        }
+    };
+}
+
+fn flat_spec<'s>(schema: &'s [ParamSpec], path: &ParamPath) -> Result<&'s ParamSpec, ParamError> {
+    let missing = || ParamError::NoSuchPath(path.to_string());
+    let [PathSeg::Key(key)] = path.0.as_slice() else {
+        return Err(missing());
+    };
+    schema.iter().find(|s| s.key == key).ok_or_else(missing)
+}
+
+/// See [`impl_params_via_serde`].
+pub fn serde_get<T: Serialize>(
+    config: &T,
+    schema: &[ParamSpec],
+    path: &ParamPath,
+) -> Result<ParamValue, ParamError> {
+    let spec = flat_spec(schema, path)?;
+    let json = serde_json::to_value(config).unwrap_or_default();
+    let field = json.get(spec.key).cloned().unwrap_or_default();
+    let wrong = |expected| ParamError::WrongType {
+        path: path.to_string(),
+        expected,
+    };
+    Ok(match spec.kind {
+        ParamKind::Bool => ParamValue::Bool(field.as_bool().ok_or_else(|| wrong("bool"))?),
+        ParamKind::Int { .. } => ParamValue::Int(field.as_i64().ok_or_else(|| wrong("integer"))?),
+        ParamKind::Float { .. } => {
+            ParamValue::Float(field.as_f64().ok_or_else(|| wrong("number"))?)
+        }
+        ParamKind::Color => {
+            let s = field.as_str().ok_or_else(|| wrong("colour"))?;
+            ParamValue::Color(s.parse().map_err(|_| wrong("colour"))?)
+        }
+        ParamKind::Text { .. } | ParamKind::Select { .. } | ParamKind::Resource { .. } => {
+            ParamValue::Text(field.as_str().ok_or_else(|| wrong("string"))?.to_owned())
+        }
+        ParamKind::List { .. } | ParamKind::Action => return Err(wrong("a flat value")),
+    })
+}
+
+/// See [`impl_params_via_serde`]. Validates first; never partially applies.
+pub fn serde_set<T: Serialize + serde::de::DeserializeOwned>(
+    config: &mut T,
+    schema: &[ParamSpec],
+    path: &ParamPath,
+    value: ParamValue,
+) -> Result<(), ParamError> {
+    let spec = flat_spec(schema, path)?;
+    let p = path.to_string();
+    let wrong = |expected| ParamError::WrongType {
+        path: p.clone(),
+        expected,
+    };
+    let range = |v: f64, min: f64, max: f64| {
+        if (min..=max).contains(&v) {
+            Ok(())
+        } else {
+            Err(ParamError::OutOfRange {
+                path: p.clone(),
+                value: v,
+                min,
+                max,
+            })
+        }
+    };
+    let json = match (spec.kind, value) {
+        (ParamKind::Bool, ParamValue::Bool(b)) => serde_json::Value::from(b),
+        (ParamKind::Int { min, max }, ParamValue::Int(v)) => {
+            #[expect(clippy::cast_precision_loss, reason = "range check only")]
+            range(v as f64, min as f64, max as f64)?;
+            serde_json::Value::from(v)
+        }
+        (ParamKind::Float { min, max }, ParamValue::Float(v)) => {
+            range(v, min, max)?;
+            serde_json::Value::from(v)
+        }
+        (ParamKind::Float { min, max }, ParamValue::Int(v)) => {
+            #[expect(clippy::cast_precision_loss, reason = "ints are accepted for floats")]
+            let v = v as f64;
+            range(v, min, max)?;
+            serde_json::Value::from(v)
+        }
+        (ParamKind::Color, ParamValue::Color(c)) => serde_json::Value::from(c.to_string()),
+        (ParamKind::Color, ParamValue::Text(s)) => {
+            let c: Rgb = s.parse().map_err(|_| wrong("colour"))?;
+            serde_json::Value::from(c.to_string())
+        }
+        (ParamKind::Text { .. } | ParamKind::Resource { .. }, ParamValue::Text(s)) => {
+            serde_json::Value::from(s)
+        }
+        (ParamKind::Select { options }, ParamValue::Int(i)) => {
+            let name = usize::try_from(i)
+                .ok()
+                .and_then(|i| options.get(i))
+                .ok_or_else(|| wrong("an option index"))?;
+            serde_json::Value::from(*name)
+        }
+        (ParamKind::Select { options }, ParamValue::Text(s)) => {
+            if !options.contains(&s.as_str()) {
+                return Err(wrong("one of the options"));
+            }
+            serde_json::Value::from(s)
+        }
+        (ParamKind::Bool, _) => return Err(wrong("bool")),
+        (ParamKind::Int { .. }, _) => return Err(wrong("integer")),
+        (ParamKind::Float { .. }, _) => return Err(wrong("number")),
+        (ParamKind::Color, _) => return Err(wrong("colour")),
+        (ParamKind::Text { .. } | ParamKind::Resource { .. }, _) => return Err(wrong("string")),
+        (ParamKind::Select { .. }, _) => return Err(wrong("option name or index")),
+        (ParamKind::List { .. } | ParamKind::Action, _) => return Err(wrong("a flat value")),
+    };
+    let mut obj = serde_json::to_value(&*config).unwrap_or_default();
+    if let Some(map) = obj.as_object_mut() {
+        map.insert(spec.key.to_owned(), json);
+    }
+    *config = serde_json::from_value(obj).map_err(|_| wrong("a value the config accepts"))?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -216,6 +372,67 @@ mod tests {
         }
         assert!("colors[x]".parse::<ParamPath>().is_err());
         assert!(".a".parse::<ParamPath>().is_err());
+    }
+
+    #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+    struct Demo {
+        on: bool,
+        n: i64,
+        mode: String,
+    }
+    const DEMO: &[ParamSpec] = &[
+        ParamSpec {
+            key: "on",
+            label: "On",
+            help: None,
+            kind: ParamKind::Bool,
+            group: None,
+        },
+        ParamSpec {
+            key: "n",
+            label: "N",
+            help: None,
+            kind: ParamKind::Int { min: 0, max: 9 },
+            group: None,
+        },
+        ParamSpec {
+            key: "mode",
+            label: "Mode",
+            help: None,
+            kind: ParamKind::Select {
+                options: &["a", "b"],
+            },
+            group: None,
+        },
+    ];
+    crate::impl_params_via_serde!(Demo, DEMO);
+
+    #[test]
+    fn params_via_serde() {
+        let mut d = Demo::default();
+        d.set(&ParamPath::key("n"), ParamValue::Int(4)).unwrap();
+        d.set(&ParamPath::key("mode"), ParamValue::Int(1)).unwrap();
+        assert_eq!(
+            d.get(&ParamPath::key("mode")).unwrap(),
+            ParamValue::Text("b".into())
+        );
+        assert!(matches!(
+            d.set(&ParamPath::key("n"), ParamValue::Int(10)),
+            Err(ParamError::OutOfRange { .. })
+        ));
+        assert!(matches!(
+            d.set(&ParamPath::key("on"), ParamValue::Int(1)),
+            Err(ParamError::WrongType { .. })
+        ));
+        assert_eq!(
+            d,
+            Demo {
+                on: false,
+                n: 4,
+                mode: "b".into()
+            },
+            "failed sets change nothing"
+        );
     }
 
     #[test]
