@@ -33,6 +33,19 @@ rvs-preset = { path = "crates/rvs-preset" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+# libm = "0.2"                     # EEL maths (M2): identical results on every OS (wiki/legacy/eel.md)
+
+# dev / test
+proptest = "1"
+# cc = "1.16"                      # builds WDL-EEL2 as a test oracle (P1 M3); fetched, enable then
+
+# later phases; pulled in through optional features so normal builds skip them
+cranelift-codegen = "0.128.4"      # P3 EEL JIT: IR → machine code
+cranelift-frontend = "0.128.4"     #   FunctionBuilder (SSA construction)
+cranelift-module = "0.128.4"       #   symbols, calls between functions
+cranelift-jit = "0.128.4"          #   executable memory → fn pointer
+cranelift-native = "0.128.4"       #   host CPU feature detection
+naga = "31.0.1"                    # P5 validate generated WGSL
 
 [workspace.lints.rust]
 unsafe_code = "deny"           # crates that need it (gpu, oracle) opt out locally
