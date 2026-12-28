@@ -19,6 +19,9 @@
 //! projects read each other's files. Colours `"#rrggbb"`, selects by option
 //! name, code as string or list of lines.
 
+pub mod legacy;
+pub mod legacy_ids;
+
 use rvs_core::{EffectKey, NodeId};
 use serde::{Deserialize, Serialize};
 
