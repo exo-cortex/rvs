@@ -82,6 +82,14 @@ So on the GPU one **generic warp kernel** (coordinate source × sampler × wrap
 
 * Copy one half onto the other (top↔bottom, left↔right, combinations), on-beat
   random with smooth transition duration. Pure index math.
+* **Ported (CPU), simple version** from the original `r_mirror.cpp`
+  (`crates/rvs-effects/src/trans/mirror.rs`): four directions in the original
+  order, on-beat random subset (`rand() % 16 & enabled`, MSVC rand), smooth
+  16-step fades with the original 4-bit `BLEND_ADAPT`, "transition duration" frames
+  per step (0 treated as 1; the original divides by zero).
+* **Differences** (also in `wiki/legacy/deviations.md`): the original keeps the fade state
+  in C `static`s shared by *all* Mirror effects (two Mirrors interfere); with an odd
+  width its row pointer drifts one pixel per row (image skews).
 
 ## Mosaic · 30 · G · ★ · ✓
 

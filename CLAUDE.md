@@ -13,8 +13,10 @@ update it when you learn something about an effect.
 * Numeric widths come from `rvs_core::types` (`AvsInt`, `ScreenCoordinate`, …),
   never hard-coded `i64`/`u32` for those domains. Identities are newtypes.
 * No global mutable state. Legacy globals become `FrameCx` fields.
-* Bit-exactness: port the vis_avs arithmetic literally (truncation order,
-  saturation, fixed point). Cite the source as `vis_avs/avs/vis_avs/file.cpp:line`.
+* Bit-exactness: the **original AVS 2.81** is the reference (vis_avs' first
+  commit); port its arithmetic literally (truncation order, saturation, fixed
+  point) and cite the source. Every intentional difference goes into
+  `wiki/legacy/deviations.md`.
 * Libraries use `thiserror`; `anyhow` only in `apps/`. No `unwrap()` outside tests.
 * `unsafe` only in crates that opt out of the lint, each block with `// SAFETY:`.
 

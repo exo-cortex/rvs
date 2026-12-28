@@ -1,0 +1,54 @@
+# Where rvs differs from the original AVS
+
+> Status: living list · 2026-12-28 · **Every intentional difference goes here.**
+> The reference is the original AVS 2.81 (sources: vis_avs' first commit,
+> `git show $(git rev-list --max-parents=0 HEAD):avs/vis_avs/<file>`).
+> A future "legacy mode" can work through this list.
+
+Columns: **what** differs · **original** behaviour · **rvs** behaviour · **why** ·
+**legacy mode needs** (what an exact mode would have to do).
+
+## Behaviour differences
+
+| effect | original | rvs | why | legacy mode needs |
+|---|---|---|---|---|
+| Mirror | fade state (`lastMode`, `divisors`, `inc`) in C `static`s, shared by **all** Mirrors in the process | each Mirror fades independently | two Mirrors interfering is a bug, not a feature (Lukas, 2026-12-28) | shared fade state per preset |
+| Mirror | odd width: the row pointer advances `2·(w/2) = w−1` per row, so the image skews by one pixel per row | middle column (or row) stays, the pixels beside it are mirrored | the skew is a bug | replicate the drifting pointer |
+| Mirror | "transition duration" 0 → division by zero (crash) | treated as 1 | no crashes | — |
+| Mirror | on-beat random uses the process-wide MSVC `rand()` | same generator family, but the call order across effects isn't guaranteed identical | randomness quality/sequence doesn't matter here (Lukas) | identical `rand()` call order |
+| Blur, Water | frames smaller than 2×2 read outside the buffer | left unchanged | no undefined behaviour | — |
+| Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
+| Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
+| Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
+
+## The unused 4th byte of a pixel
+
+Pixels are `0x00RRGGBB`; the top byte is never displayed. Some original code
+paths leave values there. rvs replicates them where it is cheap, otherwise not.
+Invisible, only matters for bit-exact comparisons:
+
+| where | original | rvs |
+|---|---|---|
+| Blur | MMX interior: a 64-bit shift leaks one bit from the neighbouring pixel into the top byte | not replicated |
+| Effect List 50/50 | MMX: same 64-bit shift leak, and `paddusb` on the top byte | top byte from the C formula |
+| Fadeout (black target) | MMX path also fades the top byte | top byte left as is |
+| Clear Screen | writes the colour int unmasked (top byte from the saved COLORREF, normally 0) | colour stored as RGB, top byte 0 |
+
+(Replicated on purpose: Blur's rounding constants add to the top byte; list
+Additive/Multiply/Adjustable work on all four bytes.)
+
+## Where rvs follows the original and vis_avs does not
+
+Not deviations of rvs, but worth knowing when comparing against vis_avs (and
+worth reporting upstream). Details: `wiki/effects/misc-meta.md`.
+
+| topic | original (rvs) | vis_avs |
+|---|---|---|
+| disabled effect inside an Effect List | skipped | still runs (64 of 68 effects don't check `enabled`) |
+| root | a list: beat flags propagate, render mode reset per frame | `E_Root`: skips disabled children, ignores beat flags |
+| list blends Every Other Line / Pixel | stripes / checkerboard | copies every row / drifting pattern |
+| list Adjustable 0 | blends with weight 0 | treated as Ignore |
+| list Buffer blend index | saved 0-based | subtracts 1 again (default never blends) |
+| whole-buffer blend arithmetic | MMX (`(a·b)>>8` multiply …) | SSE kernels, C fallbacks differ |
+| Clear Screen, Unique Tone legacy flags | Additive wins over 50/50 | 50/50 wins |
+| Blur rounding flag | any non-zero rounds up | only 1 |

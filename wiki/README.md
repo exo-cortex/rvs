@@ -24,6 +24,7 @@ wiki/
 │   └── non-legacy-effects.md     faster/merged effects for a future non-legacy effect set
 ├── legacy/
 │   ├── old-editor-ui.md          the Win32 AVS editor, dialog by dialog
+│   ├── deviations.md             every way rvs differs from the original AVS (input for a legacy mode)
 │   ├── eel.md                    EEL2 notes: semantics, carried state, transpiling
 │   └── audio.md                  visdata, beat detection, what legacy effects see
 ├── tooling/
