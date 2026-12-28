@@ -16,19 +16,110 @@
 | phase | goal | done when |
 |---|---|---|
 | **P0** foundation | workspace, core traits, protocol types, wiki analysis | ✅ skeleton builds; this doc + `wiki/` reviewed by both of you |
-| **P1** CPU core | preset JSON + legacy `.avs` reader; EEL interpreter; Effect List; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
+| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); Effect List; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
 | **P2** engine + control | `Engine::apply`, undo/redo, events; socket transport; windowed player; schema-generated egui editor | edit a preset live from the editor *and* from a socket client at the same time |
 | **P3** all effects (CPU) | remaining legacy effects; `rayon` rows; Cranelift EEL JIT | ≥ 99 % of a preset corpus loads; perf ≥ vis_avs |
 | **P4** GPU Exact | `Pixels<Gpu>` for every effect, integer WGSL, `Backend::Auto` | every effect bit-exact on GPU; whole presets run GPU-only |
-| **P5** fusion + Fast | `FramePlan` optimiser, WGSL codegen, async pipeline cache, float tier | measurable speed-up on heavy presets at 4K |
+| **P5** fusion + Fast | `FramePlan` optimiser, WGSL codegen, async pipeline cache, float tier; decide on EEL → WGSL (see "Preset code on the GPU") | measurable speed-up on heavy presets at 4K |
 | **P6** rvs-mcp | tools from protocol, `render_still` | an agent builds a preset from a text description and iterates on screenshots |
-| **P7** modern effects | merged effect families (`wiki/modern/`) | modern versions of the color/warp/scope families |
+| **P7** modern effects | merged effect families (`wiki/modern/`); modern preset code (see "EEL", question 4) | modern versions of the color/warp/scope families |
 | P8 VJ mode *(later)* | several presets at once ("decks"), mixer with per-deck colour filters + crossfade/blend, hot-slotting a new preset while others run | a live set: load deck B while A plays, fade A→B from a controller |
 | P9 controllers *(much later)* | bridges for MIDI controllers, SpaceMouse, Steam controller/gamepads, OSC → protocol commands | a hardware knob moves a parameter or a mixer fader |
 
-**Prioritise by data:** in P1, write a small tool that counts effect usage over
-a preset corpus (vis_avs `presets/` and Visbot packs). Port in order of usage
-×  difficulty (see `wiki/effects/README.md`).
+**Prioritise by data:** port in order of usage × difficulty. Usage comes from
+`tools/preset-stats` over the corpus (`wiki/corpus/effect-usage.md`),
+difficulty from `wiki/effects/README.md`.
+
+---
+
+## EEL (preset code) — handoff
+
+> 2026-12-28 · All EEL work lives on branch **`eel`** (main stays EEL-free).
+> Written so the EEL owner can review everything in one place and decide the
+> open questions below. Nothing here is settled.
+
+### What exists on branch `eel`
+
+```text
+crates/rvs-eel        M1 parser   statements, lexer, grammar, function check (vis_avs' rules)
+                      M2 interp.  variables, megabuf/gmegabuf/regs, built-ins, AVS functions
+crates/rvs-core       memory.rs (paged megabuf/gmegabuf), EelRng (vis_avs' MT19937) in Globals
+crates/rvs-oracle     M3 (WIP)    vis_avs' WDL-EEL2 built for i686 (static), safe Rust wrapper
+tools/preset-stats    eel-corpus  compile (+ --run) all corpus code, report
+                      eel-oracle  rvs-eel vs WDL-EEL2 per preset, or --expr 'code'
+wiki/legacy/eel.md            verified syntax + runtime rules, with source citations
+wiki/corpus/eel-compile.md    what EEL drops in the corpus and why
+wiki/corpus/eel-oracle.md     oracle results
+wiki/decisions/0003           draft: IEEE maths + syntax modes (status: proposed)
+```
+
+| step | status |
+|---|---|
+| M1 parser: 1.39 M corpus statements, 2.5 s; drops match EEL1 compat behaviour | ✅ |
+| M2 interpreter: whole corpus runs (init, frame, beat, point × 3) in 4.5 s, no panics | ✅ |
+| M3 oracle: 9 678 presets identical, **445 differ**, 546 skipped (AVS Trans) | started |
+| M4 purity analysis (per-point code without carried state → GPU candidate) | not started |
+| AVS Trans Automation preprocessor (542 presets, 4.9 %) | not started |
+
+### What vis_avs actually runs
+
+WDL-EEL2 in **EEL1 compat mode**, compiled to **x86-32 machine code on the x87
+FPU** (vis_avs is 32-bit only). Consequences:
+
+* **Precedence quirks**: `-` binds tighter than `+`, `/` tighter than `*`
+  (`a+b-c` = `a+(b-c)`), `^` is left-associative, `&&`/`||` share a level,
+  and assignment binds inside operands: `a + b = 1 + 2` sets `b = 3`.
+* **Failed statements are dropped one by one**; authors rely on it (`£ comment;`).
+* **Stores flush denormals/inf/NaN to 0** — but only when the compiler thinks
+  the value may be denormal (`canHaveDenormalOutput`), so `x = 1/0` → 0 while
+  `y /= 0` → NaN.
+* NaN in comparisons, `==` with tolerance 0.00001, integer ops round half to
+  even (x87 `fistp`), `%` on absolute values, out-of-range memory hits one
+  shared dummy cell.
+* `reg00..99` and the `rand()` generator are **process-wide** statics.
+* Maths: x87 `fsin`/`fcos`/… and an FPU precision **left to the host
+  process** (MinGW and MSVC builds of vis_avs can already disagree). The
+  x86-64 build of EEL2 uses SSE and behaves differently again.
+
+### Challenges
+
+1. Exact replication means emulating x87 (80-bit intermediates, `fsin`) and
+   EEL2's compile-time denormal analysis — costly, and impossible on the GPU.
+2. Many presets depend on quirks (precedence, dropped statements, flush), so
+   "clean" semantics change how some presets look.
+3. The oracle differences (445 presets) are not triaged yet: some are real
+   rvs bugs (NaN comparisons, `sign(NaN)`, flush selection), some may be
+   x87-vs-IEEE noise amplified by feedback.
+4. AVS Trans Automation rewrites source before EEL sees it (macros); its
+   presets can't be compared until it is ported.
+
+### Questions for the EEL owner
+
+1. **Maths**: IEEE f64 + `libm` (draft ADR 0003), x87 emulation, or a
+   switchable "authentic" mode? What tolerance counts as "the same"?
+2. **How many quirks to replicate** for legacy presets: precedence (needed for
+   correct results), flush selection, NaN rules, process-wide regs/rand?
+3. **Legacy code in an editor**: run quirky code as-is, or **rewrite
+   ambiguous constructs automatically** into unambiguous code
+   (`a + b = 1 + 2` → `b = 1 + 2; a + b`), telling the user what changed?
+4. **New presets**: a modern EEL dialect (conventional precedence, legacy
+   grammar opt-in), or **a different language that transpiles to EEL** (and
+   maybe to WGSL)? This decides how much of the legacy grammar the parser has
+   to carry forward.
+5. **Own interpreter vs linking nseel** (ARCHITECTURE.md §14): note vis_avs'
+   behaviour is the x86-32 JIT; linking nseel on x86-64 would not match it either.
+6. Is the oracle approach (corpus + `--expr` probes) the right acceptance
+   test, and which presets should become fixed regression cases?
+
+### How to try it
+
+```sh
+git switch eel
+cargo run --release -p preset-stats --bin eel-corpus -- --run ../preset_corpus/avs/presets
+rustup target add i686-unknown-linux-gnu
+cargo run --release -p preset-stats --bin eel-oracle --target i686-unknown-linux-gnu -- --expr 'a = 0/0 < 1; y = 0; y /= 0'
+cargo run --release -p preset-stats --bin eel-oracle --target i686-unknown-linux-gnu -- ../preset_corpus/avs/presets
+```
 
 ---
 
@@ -137,6 +228,23 @@ Hand-written WGSL fragments per effect with one calling convention
 (`fn fx_<name>(c: vec4<u32>, p: vec2<i32>, u: Uniforms) -> vec4<u32>`) are
 enough for P/G fusion, and a small codegen concatenates them. Evaluate CubeCL
 in P5 as a way to share one kernel source between CPU and GPU.
+
+### Preset code (EEL) on the GPU — to discuss in P5
+
+Can per-point code (SuperScope, Dynamic Movement, DDM, Color Modifier, Texer
+II, Triangle) be transpiled to WGSL, fully or in part? Questions to settle:
+
+1. **Which blocks qualify?** M4's purity analysis gives the share of per-point
+   code with no carried state (`fv = fv + …` forces serial order).
+2. **Partial offload.** Split a block into a serial CPU prefix (carried state,
+   `rand`, `megabuf` writes) and a pure per-point tail on the GPU?
+3. **Precision.** WGSL has no portable f64. Is f32 acceptable for the Fast tier
+   (coordinates, colours), and which presets visibly break?
+4. **Uniform-only code.** init/frame/beat blocks stay on the CPU; their results
+   are uniforms. Does that alone cover most presets?
+5. **Fallback.** Per-point CPU evaluation with an upload of the results (vertex
+   buffer, DM grid) is cheap when the point count is small. Where is the
+   break-even?
 
 ### Open experiments
 
