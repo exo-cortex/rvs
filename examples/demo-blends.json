@@ -1,0 +1,18 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    { "effect": "render/clear-screen", "config": { "color": "#203060", "blend_mode": "Replace" } },
+    { "effect": "meta/effect-list",
+      "config": { "input_blend": "Ignore", "output_blend": "Every Other Line", "clear_every_frame": true },
+      "children": [ { "effect": "render/clear-screen", "config": { "color": "#e0a020" } } ] },
+    { "effect": "meta/effect-list",
+      "config": { "input_blend": "Ignore", "output_blend": "Every Other Pixel", "clear_every_frame": true },
+      "children": [ { "effect": "render/clear-screen", "config": { "color": "#20c060" } } ] },
+    { "effect": "meta/effect-list", "enabled": false,
+      "config": { "input_blend": "Replace", "output_blend": "Replace", "on_beat": true, "on_beat_frames": 8 },
+      "children": [ { "effect": "trans/invert", "config": {} } ] },
+    { "effect": "meta/effect-list",
+      "config": { "input_blend": "Replace", "output_blend": "Adjustable", "output_adjustable": 128, "clear_every_frame": false },
+      "children": [ { "effect": "trans/fadeout", "config": { "fadelen": 6, "color": "#000000" } } ] }
+  ]
+}

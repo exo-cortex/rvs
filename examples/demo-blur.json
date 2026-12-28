@@ -1,0 +1,51 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    {
+      "effect": "render/clear-screen",
+      "config": {
+        "color": "#203060",
+        "blend_mode": "Replace"
+      }
+    },
+    {
+      "effect": "meta/effect-list",
+      "config": {
+        "input_blend": "Ignore",
+        "output_blend": "Every Other Line",
+        "clear_every_frame": true
+      },
+      "children": [
+        {
+          "effect": "render/clear-screen",
+          "config": {
+            "color": "#e0a020"
+          }
+        }
+      ]
+    },
+    {
+      "effect": "meta/effect-list",
+      "config": {
+        "input_blend": "Ignore",
+        "output_blend": "Every Other Pixel",
+        "clear_every_frame": true
+      },
+      "children": [
+        {
+          "effect": "render/clear-screen",
+          "config": {
+            "color": "#20c060"
+          }
+        }
+      ]
+    },
+    {
+      "effect": "trans/blur",
+      "config": {
+        "level": "Medium",
+        "round": "Down"
+      }
+    }
+  ]
+}
