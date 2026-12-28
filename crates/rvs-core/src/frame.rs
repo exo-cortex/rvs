@@ -2,6 +2,7 @@
 
 use crate::audio::AudioFrame;
 use crate::blend::BlendMode;
+use crate::memory::{GMEGABUF_BLOCKS, PagedMemory};
 use crate::pixel::{Image, Size};
 use crate::types::EelNum;
 
@@ -34,24 +35,71 @@ impl Default for RenderState {
 }
 
 /// EEL state shared across all effects of a running preset
-/// (`reg00`..`reg99`, `gmegabuf`). Data only; the VM lives in `rvs-eel`.
+/// (`reg00`..`reg99`, `gmegabuf`, the `rand()` generator). Data only; the VM
+/// lives in `rvs-eel`. In vis_avs the registers and the generator are
+/// process-wide; here they are per engine.
 #[derive(Debug, Clone)]
 pub struct Globals {
     pub reg: [EelNum; 100],
-    pub gmegabuf: Vec<EelNum>,
+    pub gmegabuf: PagedMemory,
+    pub eel_rng: EelRng,
 }
 
 impl Default for Globals {
     fn default() -> Self {
         Globals {
             reg: [0.0; 100],
-            gmegabuf: Vec::new(),
+            gmegabuf: PagedMemory::new(GMEGABUF_BLOCKS),
+            eel_rng: EelRng::default(),
         }
     }
 }
 
-/// The C runtime `rand()` of MSVC, which legacy effects (and EEL's `rand()`)
-/// were built against. Needed for bit-exact golden-frame tests; modern
+/// EEL's `rand()` source: MT19937 seeded with `0x4141f00d`
+/// (`genrand_int32`, `vis_avs/avs/3rdparty/WDL-EEL2/eel2/nseel-cfunc.c:42`).
+#[derive(Debug, Clone)]
+pub struct EelRng {
+    mt: Box<[u32; 624]>,
+    index: usize,
+}
+
+impl Default for EelRng {
+    fn default() -> Self {
+        let mut mt = Box::new([0u32; 624]);
+        mt[0] = 0x4141_f00d;
+        for i in 1..624 {
+            mt[i] = 1_812_433_253u32
+                .wrapping_mul(mt[i - 1] ^ (mt[i - 1] >> 30))
+                .wrapping_add(i as u32);
+        }
+        EelRng { mt, index: 624 }
+    }
+}
+
+impl EelRng {
+    pub fn next_u32(&mut self) -> u32 {
+        const UPPER: u32 = 0x8000_0000;
+        const LOWER: u32 = 0x7fff_ffff;
+        const MAG: [u32; 2] = [0, 0x9908_b0df];
+        let mt = &mut self.mt;
+        if self.index >= 624 {
+            for k in 0..624 {
+                let y = (mt[k] & UPPER) | (mt[(k + 1) % 624] & LOWER);
+                mt[k] = mt[(k + 397) % 624] ^ (y >> 1) ^ MAG[(y & 1) as usize];
+            }
+            self.index = 0;
+        }
+        let mut y = mt[self.index];
+        self.index += 1;
+        y ^= y >> 11;
+        y ^= (y << 7) & 0x9d2c_5680;
+        y ^= (y << 15) & 0xefc6_0000;
+        y ^ (y >> 18)
+    }
+}
+
+/// The C runtime `rand()` of MSVC, which legacy effects (not EEL, see
+/// [`EelRng`]) were built against. Needed for bit-exact golden-frame tests; modern
 /// effects should use a proper RNG.
 #[derive(Debug, Clone)]
 pub struct LegacyRng(u32);
@@ -105,7 +153,7 @@ pub struct SetupCx<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::LegacyRng;
+    use super::{EelRng, LegacyRng};
 
     #[test]
     fn legacy_rng_matches_msvc() {
@@ -115,5 +163,26 @@ mod tests {
             [r.next_u15(), r.next_u15(), r.next_u15()],
             [41, 18467, 6334]
         );
+    }
+
+    #[test]
+    fn eel_rng_matches_wdl_eel2() {
+        // Reference: vis_avs' genrand_int32 compiled with gcc.
+        let mut r = EelRng::default();
+        let first: Vec<u32> = (0..5).map(|_| r.next_u32()).collect();
+        assert_eq!(
+            first,
+            [
+                978_073_627,
+                1_463_485_156,
+                3_838_205_119,
+                4_078_471_044,
+                2_933_071_772
+            ]
+        );
+        for _ in 5..1000 {
+            r.next_u32();
+        }
+        assert_eq!(r.next_u32(), 969_314_684);
     }
 }

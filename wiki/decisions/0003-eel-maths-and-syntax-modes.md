@@ -1,6 +1,6 @@
 # 0003 · EEL: IEEE maths, and legacy syntax only where needed
 
-> Status: **decided** (Lukas) · 2026-12-28
+> Status: **proposed** · 2026-12-28 · first agreed by Lukas, now handed to the EEL owner to decide (see PLAN.md, section "EEL")
 
 ## Context
 
