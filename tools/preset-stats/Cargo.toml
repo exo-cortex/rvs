@@ -1,0 +1,14 @@
+[package]
+name = "preset-stats"
+description = "Effect usage statistics over a corpus of legacy .avs presets (prioritises porting work)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+rvs-preset.workspace = true
+
+[lints]
+workspace = true
