@@ -23,6 +23,8 @@ use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::sync::mpsc;
 
+pub mod cpu;
+
 /// A type-erased effect instance (config + control state + pixel state) on backend `B`.
 pub trait Node<B: Backend>: Send {
     fn key(&self) -> &'static str;
@@ -159,6 +161,18 @@ impl<B: Backend> Registry<B> {
         let mut out = Vec::new();
         walk(self, &doc.nodes, &mut out);
         out
+    }
+
+    /// Instantiate effect `key` from its JSON config; `None` if this
+    /// backend has no such effect.
+    pub fn create(
+        &self,
+        key: &str,
+        config: &serde_json::Value,
+        cx: &mut SetupCx<'_>,
+        dev: &mut B::Device,
+    ) -> Option<Result<Box<dyn Node<B>>, serde_json::Error>> {
+        self.factories.get(key).map(|make| make(config, cx, dev))
     }
 
     pub fn supports(&self, doc: &PresetDoc) -> bool {
