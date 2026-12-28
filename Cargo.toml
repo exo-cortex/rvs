@@ -37,7 +37,7 @@ libm = "0.2"                       # EEL maths: identical results on every OS (d
 
 # dev / test
 proptest = "1"
-# cc = "1.16"                      # builds WDL-EEL2 as a test oracle (P1 M3); fetched, enable then
+cc = "1.14"                        # builds vis_avs' WDL-EEL2 for the EEL oracle (rvs-oracle)
 
 # later phases; pulled in through optional features so normal builds skip them
 cranelift-codegen = "0.128.4"      # P3 EEL JIT: IR → machine code

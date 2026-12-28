@@ -18,7 +18,8 @@ wiki/
 │   └── exactness.md              bit-exact GPU: integer math, rand, bilinear, line raster
 ├── corpus/
 │   ├── effect-usage.md           which effects presets actually use (P1 priority list)
-│   └── eel-compile.md            all corpus EEL code through rvs-eel: what gets dropped and why
+│   ├── eel-compile.md            all corpus EEL code through rvs-eel: what gets dropped and why
+│   └── eel-oracle.md             rvs-eel vs vis_avs' EEL on every preset (branch `eel`)
 ├── fusion/
 │   └── effect-merging.md         which effects are "the same effect with other parameters"
 ├── modern/

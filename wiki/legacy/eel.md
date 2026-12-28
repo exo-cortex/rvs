@@ -136,9 +136,26 @@ Read from `asm-nseel-x86-gcc.c`, `nseel-ram.c`, `nseel-cfunc.c`, `glue_x86.h`.
 
 Corpus run (`eel-corpus --run`): all 11 157 presets, init → frame → beat → point × 3, 4.5 s total, no panics.
 
+## Oracle findings (M3, work in progress)
+
+`crates/rvs-oracle` builds vis_avs' WDL-EEL2 for 32-bit x86;
+`eel-oracle` runs every corpus preset through both (report:
+`wiki/corpus/eel-oracle.md`). First results, **not yet fixed in rvs-eel**:
+
+| probe | rvs | vis_avs | so |
+|---|---|---|---|
+| `a = (0/0 < 1)`, `b = (0/0 > 1)` | 1, 1 | 0, 0 | `<` / `>` with NaN are false, not true |
+| `s = sign(0/0)` | −1 | 0 | `sign(NaN)` = 0 |
+| `y = 0; y /= 0` | 0 | NaN | `x op= const` may use a non-flushing store (`nseel-compiler.c:3317`); plain `x = 1/0` still gives 0 |
+| `min(0/0, 1)`, `max(0/0, 1)`, `-7 % 3`, `1/0 + 0` | match | match | |
+
+Corpus: 9 678 presets identical after 7 runs per effect, 445 differ (first
+difference: 24 cases "one side 0", 5 NaN, 33 both finite among the examples).
+
 ## Open (M3 oracle)
 
-* [ ] Operand order of `<`/`>`/`min`/`max` under NaN; which stores skip the flush.
+* [ ] The store-flush selection (`canHaveDenormalOutput`, `nseel-compiler.c:3115`, `:3317`, `:3340`).
+* [ ] Fix NaN comparisons and `sign(NaN)` (see findings).
 * [ ] Value of `loop(…)` / `while(…)` used as an expression; evaluation order inside assignments.
 * [ ] Variable name length limit (`NSEEL_MAX_VARIABLE_NAMELEN` 128) and truncation.
 * [ ] Assignment to non-places: currently a compile error (none in the corpus).

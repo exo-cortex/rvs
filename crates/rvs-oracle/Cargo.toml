@@ -1,6 +1,6 @@
 [package]
 name = "rvs-oracle"
-description = "Dev only: FFI to vis_avs' libavs to render reference frames for golden tests."
+description = "Dev only: vis_avs as a reference — WDL-EEL2 for EEL tests (32-bit x86), later libavs for golden frames."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,6 +9,10 @@ publish = false
 
 [dependencies]
 
+[build-dependencies]
+cc.workspace = true
+
 # FFI: opts out of `unsafe_code = deny`.
 [lints.rust]
 unsafe_code = "allow"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(eel_oracle)"] }
