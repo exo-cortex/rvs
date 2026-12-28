@@ -94,9 +94,10 @@ impl ListBlend {
         .unwrap_or(Ignore)
     }
 
-    /// The blend to run, with vis_avs' shortcuts: Adjustable ≥ 255 is
-    /// Replace, ≤ 0 is Ignore; Buffer uses buffer `n − 1` (1-based in the
-    /// config), a missing buffer blends nothing.
+    /// The blend to run (`r_list.cpp:580`): Adjustable ≥ 255 is Replace
+    /// (vis_avs also maps ≤ 0 to Ignore; the original blends with 0, which
+    /// darkens slightly). Buffer `n` (1-based in the config) is global
+    /// buffer `n − 1`; a missing buffer blends nothing.
     pub fn resolve(self, adjustable: i64, buffer: i64, invert: bool) -> BlendMode {
         match self {
             ListBlend::Ignore => BlendMode::Ignore,
@@ -111,12 +112,10 @@ impl ListBlend {
             ListBlend::Xor => BlendMode::Xor,
             ListBlend::Multiply => BlendMode::Multiply,
             ListBlend::Minimum => BlendMode::Minimum,
-            ListBlend::Adjustable => match u8::try_from(adjustable) {
-                _ if adjustable >= 255 => BlendMode::Replace,
-                _ if adjustable <= 0 => BlendMode::Ignore,
-                Ok(v) => BlendMode::Adjustable(v),
-                Err(_) => BlendMode::Ignore,
-            },
+            ListBlend::Adjustable if adjustable >= 255 => BlendMode::Replace,
+            ListBlend::Adjustable => {
+                BlendMode::Adjustable(u8::try_from(adjustable.clamp(0, 254)).unwrap_or(0))
+            }
             ListBlend::Buffer => match u8::try_from(buffer - 1) {
                 Ok(index) if usize::from(index) < rvs_core::types::GLOBAL_BUFFERS => {
                     BlendMode::Buffer { index, invert }
@@ -238,7 +237,7 @@ const SCHEMA: &[ParamSpec] = &[
 rvs_core::impl_params_via_serde!(EffectListConfig, SCHEMA);
 
 impl EffectListConfig {
-    /// From the legacy header (`E_EffectList::load_legacy`; the container
+    /// From the legacy header (`E_EffectList::load_legacy`, `r_list.cpp:60`; the container
     /// parsing is in `rvs-preset`). The enabled bit is the node's.
     pub fn from_legacy(h: &ListHeader) -> Self {
         let code = h.code.as_ref();
@@ -246,11 +245,12 @@ impl EffectListConfig {
             clear_every_frame: h.clear_every_frame,
             input_blend: ListBlend::from_index(h.input_blend_mode),
             input_adjustable: i64::from(h.input_blend_adjustable),
-            input_buffer: i64::from(h.input_blend_buffer),
+            // The legacy value is the 0-based combo box index (`r_list.cpp:1149`).
+            input_buffer: i64::from(h.input_blend_buffer) + 1,
             input_buffer_invert: h.input_blend_buffer_invert != 0,
             output_blend: ListBlend::from_index(h.output_blend_mode),
             output_adjustable: i64::from(h.output_blend_adjustable),
-            output_buffer: i64::from(h.output_blend_buffer),
+            output_buffer: i64::from(h.output_blend_buffer) + 1,
             output_buffer_invert: h.output_blend_buffer_invert != 0,
             on_beat: h.on_beat != 0,
             on_beat_frames: i64::from(h.on_beat_frames),
@@ -341,7 +341,7 @@ mod tests {
         );
         assert_eq!(
             ListBlend::Adjustable.resolve(0, 1, false),
-            BlendMode::Ignore
+            BlendMode::Adjustable(0)
         );
         assert_eq!(
             ListBlend::Adjustable.resolve(77, 1, false),

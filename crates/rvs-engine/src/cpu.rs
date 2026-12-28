@@ -17,7 +17,7 @@
 use rvs_core::backend::CpuDevice;
 use rvs_core::frame::{FrameCx, RenderState, SetupCx};
 use rvs_core::{Cpu, CpuTarget, Effect, Prepared, Px, Size};
-use rvs_effects::blend::blend_buffers;
+use rvs_effects::blend::list_blend;
 use rvs_effects::meta::effect_list::{EffectList, EffectListConfig, ListFrame};
 use rvs_effects::misc::{comment::Comment, custom_bpm::CustomBpm, set_render_mode::SetRenderMode};
 use rvs_preset::{NodeDoc, PresetDoc};
@@ -275,7 +275,7 @@ impl ListNode {
             self.buffer.fill(Px::BLACK);
         }
         let width = size.w as usize;
-        blend_buffers(
+        list_blend(
             input,
             target.front(),
             &mut self.buffer,
@@ -300,7 +300,7 @@ impl ListNode {
             self.buffer.copy_from_slice(&self.scratch);
         }
         let (front, buffers) = target.front_and_buffers();
-        blend_buffers(output, &self.buffer, front, width, &buffers[..]);
+        list_blend(output, &self.buffer, front, width, &buffers[..]);
     }
 
     /// Allocate or resize the list buffer (`e_effectlist.cpp:269`): a new

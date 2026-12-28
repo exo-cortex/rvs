@@ -1,64 +1,94 @@
-//! Whole-buffer blends on the CPU, as vis_avs computes them.
+//! Blends on the CPU, as the **original AVS 2.81** computes them (the
+//! reference for rendered output; sources: vis_avs' first commit,
+//! `avs/vis_avs/r_defs.h`, `r_list.cpp`).
 //!
-//! vis_avs is built with `SIMD_MODE_X86_SSE`, so full-buffer blends run the
-//! `*_x86v128` kernels of `vis_avs/avs/vis_avs/blend.cpp`, not the plain C
-//! ones. They differ where it shows:
+//! Two families with different arithmetic:
 //!
-//! | mode | SSE (used here) | C fallback (used by `*_1px`, i.e. line drawing) |
+//! | | Effect List in/out ([`list_blend`]) | lines, Clear Screen "Default" ([`line_blend`]) |
 //! |---|---|---|
-//! | multiply | `(a·b) >> 8` per byte | `(a·b) / 255` LUT, and only the blue byte survives (`uint8_t` result) |
-//! | adjustable | `sat16(a·v + b·(255−v)) >> 8` | LUT `/255` per term |
-//! | buffer | mask = max of all 4 bytes, alpha byte keeps `b·255>>8` | mask = max of r, g, b |
+//! | code | MMX blocks (`mmx_*blend_block`) and C macros | `BLEND_LINE`: C macros only |
+//! | multiply | `(a·b) >> 8` per byte | float table `(a/255.0)·b`, colour bytes |
+//! | adjustable `v` | `(src·v + dst·(255−v)) >> 8`, v weights the **new** layer | table: `t[dst][v] + t[src][255−v]`, v weights the **existing** pixel |
+//! | tails | 50/50, Additive skip the last `n % 4` pixels; Multiply, Adjustable the last `n % 2` | — |
 //!
-//! All SSE kernels work on all four bytes of a pixel, including the unused
-//! top byte; it is kept here so outputs match bit for bit.
+//! vis_avs differs (SSE kernels, broken Every Other Line/Pixel, off-by-one
+//! buffer index); see `wiki/effects/misc-meta.md`.
+
+use std::sync::LazyLock;
 
 use rvs_core::{BlendMode, Image, Px};
 
-/// Apply one byte operation to all four bytes of two pixels.
-#[inline]
-fn per_byte(a: Px, b: Px, op: impl Fn(u32, u32) -> u32) -> Px {
-    let mut out = 0;
-    for shift in [0, 8, 16, 24] {
-        out |= (op((a.0 >> shift) & 0xff, (b.0 >> shift) & 0xff) & 0xff) << shift;
+/// `g_blendtable[i][j] = (unsigned char)((i / 255.0) * (float)j)`
+/// (`render.cpp:79`).
+static TABLE: LazyLock<Box<[[u8; 256]; 256]>> = LazyLock::new(|| {
+    let mut t = Box::new([[0u8; 256]; 256]);
+    for (i, row) in t.iter_mut().enumerate() {
+        for (j, v) in row.iter_mut().enumerate() {
+            #[expect(
+                clippy::cast_precision_loss,
+                clippy::cast_possible_truncation,
+                reason = "table values 0..=255"
+            )]
+            {
+                *v = ((i as f64 / 255.0) * j as f64) as u8;
+            }
+        }
     }
-    Px(out)
-}
+    t
+});
 
-/// `blend_adjustable_rgb0_8_x86v128`: `_mm_adds_epu16(a·v, b·(v^0xff)) >> 8`.
 #[inline]
-fn adjustable(a: Px, b: Px, v: u32) -> Px {
-    let iv = v ^ 0xff;
-    per_byte(a, b, |x, y| (x * v + y * iv).min(0xffff) >> 8)
+fn byte(p: u32, i: u32) -> u32 {
+    (p >> (8 * i)) & 0xff
 }
 
-/// `blend_buffer_rgb0_8_x86v128`: lerp by the brightest byte of `mask`.
-#[expect(clippy::many_single_char_names, reason = "names follow the SSE kernel")]
+/// Apply `op` to the bytes `0..n` of two pixels; bytes above `n` are 0.
 #[inline]
-fn buffer(a: Px, b: Px, mask: Px, invert: bool) -> Px {
-    let m = mask.0;
-    let v = (m & 0xff)
-        .max((m >> 8) & 0xff)
-        .max((m >> 16) & 0xff)
-        .max(m >> 24);
-    // Colour bytes get v, the top byte gets 0 (the shuffle zeroes it).
-    let (v, v_top) = if invert { (v ^ 0xff, 0xff) } else { (v, 0) };
-    let mut out = 0;
-    for shift in [0, 8, 16, 24] {
-        let w = if shift == 24 { v_top } else { v };
-        let x = (a.0 >> shift) & 0xff;
-        let y = (b.0 >> shift) & 0xff;
-        out |= (((x * w + y * (w ^ 0xff)) & 0xffff) >> 8) << shift;
-    }
-    Px(out)
+fn bytes(a: Px, b: Px, n: u32, op: impl Fn(u32, u32) -> u32) -> Px {
+    Px((0..n).fold(0, |out, i| {
+        out | ((op(byte(a.0, i), byte(b.0, i)) & 0xff) << (8 * i))
+    }))
 }
 
-/// `dst = mode(src, dst)` over whole buffers, as the Effect List blends its
-/// input and output (`e_effectlist.cpp:318`, `:483`). `Ignore` does nothing.
-///
-/// `src` is the "src1" side of vis_avs' kernels (the layer being blended
-/// in), `dst` the "src2"/destination side.
-pub fn blend_buffers(
+/// `BLEND`: saturating add of all four bytes.
+fn add(a: Px, b: Px) -> Px {
+    bytes(a, b, 4, |x, y| (x + y).min(0xff))
+}
+
+/// `BLEND_AVG`: halves added, the low bit of each byte dropped.
+fn avg(a: Px, b: Px) -> Px {
+    Px(((a.0 >> 1) & 0x7f7f_7f7f) + ((b.0 >> 1) & 0x7f7f_7f7f))
+}
+
+/// `BLEND_SUB(a, b)`: `a − b` per byte, all four, clamped at 0.
+fn sub(a: Px, b: Px) -> Px {
+    bytes(a, b, 4, u32::saturating_sub)
+}
+
+/// `BLEND_MAX` / `BLEND_MIN`: colour bytes only, top byte 0.
+fn max(a: Px, b: Px) -> Px {
+    bytes(a, b, 3, u32::max)
+}
+
+fn min(a: Px, b: Px) -> Px {
+    bytes(a, b, 3, u32::min)
+}
+
+/// MMX `pmullw` + `psrlw 8`: `(a·b) >> 8` per byte, all four.
+fn mul_mmx(a: Px, b: Px) -> Px {
+    bytes(a, b, 4, |x, y| (x * y) >> 8)
+}
+
+/// MMX adjustable blend (`mmx_adjblend_block`, `BLEND_ADJ`): `v` weights `a`.
+fn adj_mmx(a: Px, b: Px, v: u32) -> Px {
+    let v = v.min(255);
+    bytes(a, b, 4, |x, y| (x * v + y * (255 - v)) >> 8)
+}
+
+/// `dst = mode(src, dst)` over whole buffers: the Effect List's input and
+/// output blends (`r_list.cpp:576`, `:756`). `src` is the layer being
+/// blended in (`tfb`), `dst` the destination (`o`).
+pub fn list_blend(
     mode: BlendMode,
     src: &[Px],
     dst: &mut [Px],
@@ -66,61 +96,83 @@ pub fn blend_buffers(
     buffers: &[Option<Image>],
 ) {
     debug_assert_eq!(src.len(), dst.len());
-    let zip = |dst: &mut [Px], f: &dyn Fn(Px, Px) -> Px| {
-        for (d, &s) in dst.iter_mut().zip(src) {
+    let n = dst.len();
+    let each = |dst: &mut [Px], len: usize, f: &dyn Fn(Px, Px) -> Px| {
+        for (d, &s) in dst[..len].iter_mut().zip(src) {
             *d = f(s, *d);
         }
     };
     match mode {
         BlendMode::Ignore => {}
-        // blend_every_other_line copies every row (its loop steps one row at
-        // a time), so in vis_avs it is the same as Replace.
-        BlendMode::Replace | BlendMode::EveryOtherLine => dst.copy_from_slice(src),
-        BlendMode::Additive => zip(dst, &|s, d| per_byte(s, d, |x, y| (x + y).min(0xff))),
-        BlendMode::Maximum => zip(dst, &|s, d| per_byte(s, d, u32::max)),
-        BlendMode::Minimum => zip(dst, &|s, d| per_byte(s, d, u32::min)),
-        BlendMode::FiftyFifty => zip(dst, &|s, d| per_byte(s, d, |x, y| (x >> 1) + (y >> 1))),
-        // blend_sub_src1_from_src2: dst − src; Subtractive2: src − dst.
-        BlendMode::Subtractive1 => zip(dst, &|s, d| per_byte(s, d, |x, y| y.saturating_sub(x))),
-        BlendMode::Subtractive2 => zip(dst, &|s, d| per_byte(s, d, u32::saturating_sub)),
-        BlendMode::Multiply => zip(dst, &|s, d| per_byte(s, d, |x, y| (x * y) >> 8)),
-        BlendMode::Xor => zip(dst, &|s, d| Px(s.0 ^ d.0)),
-        BlendMode::Adjustable(v) => zip(dst, &|s, d| adjustable(s, d, u32::from(v))),
-        BlendMode::EveryOtherPixel => every_other_pixel(src, dst, width),
+        BlendMode::Replace => dst.copy_from_slice(src),
+        BlendMode::FiftyFifty => each(dst, n / 4 * 4, &avg),
+        BlendMode::Additive => each(dst, n / 4 * 4, &add),
+        BlendMode::Maximum => each(dst, n, &|s, d| max(d, s)),
+        BlendMode::Minimum => each(dst, n, &|s, d| min(d, s)),
+        BlendMode::Subtractive1 => each(dst, n, &|s, d| sub(d, s)),
+        BlendMode::Subtractive2 => each(dst, n, &sub),
+        BlendMode::Xor => each(dst, n, &|s, d| Px(s.0 ^ d.0)),
+        BlendMode::Multiply => each(dst, n / 2 * 2, &mul_mmx),
+        BlendMode::Adjustable(v) => each(dst, n / 2 * 2, &|s, d| adj_mmx(s, d, u32::from(v))),
+        BlendMode::EveryOtherLine => {
+            // Rows 0, 2, 4, …: `h / 2` copies.
+            if let Some(rows) = n.checked_div(width) {
+                for pair in 0..rows / 2 {
+                    let r = pair * 2 * width;
+                    dst[r..r + width].copy_from_slice(&src[r..r + width]);
+                }
+            }
+        }
+        BlendMode::EveryOtherPixel => {
+            // Checkerboard, `w / 2` pixels per row starting at 0 or 1.
+            if width > 0 {
+                for (y, (d_row, s_row)) in dst.chunks_mut(width).zip(src.chunks(width)).enumerate()
+                {
+                    for k in 0..width / 2 {
+                        let x = (y & 1) + 2 * k;
+                        d_row[x] = s_row[x];
+                    }
+                }
+            }
+        }
         BlendMode::Buffer { index, invert } => {
             if let Some(Some(mask)) = buffers.get(usize::from(index))
-                && mask.data.len() == dst.len()
+                && mask.data.len() == n
             {
                 for ((d, &s), &m) in dst.iter_mut().zip(src).zip(&mask.data) {
-                    *d = buffer(s, *d, m, invert);
+                    *d = adj_mmx(s, *d, depth(m, invert));
                 }
             }
         }
     }
 }
 
-/// `blend_every_other_pixel` (`blend.cpp:521`), pointer walk included: the
-/// pointers advance by 2 *before* each copy and are never reset per row,
-/// so the pattern starts at index 2 and drifts by one each odd row. Writes
-/// past the end (undefined in C) are skipped.
-fn every_other_pixel(src: &[Px], dst: &mut [Px], width: usize) {
-    if width == 0 {
-        return;
-    }
-    let rows = dst.len() / width;
-    let mut i = 0usize;
-    let mut odd = 0usize;
-    for _ in 0..rows {
-        i += odd;
-        let mut l = odd;
-        while l < width {
-            i += 2;
-            if i < dst.len() {
-                dst[i] = src[i];
-            }
-            l += 2;
+/// `depthof` (`r_list.cpp:349`): brightest colour byte, optionally inverted.
+fn depth(c: Px, invert: bool) -> u32 {
+    let r = byte(c.0, 0).max(byte(c.0, 1)).max(byte(c.0, 2));
+    if invert { 255 - r } else { r }
+}
+
+/// One pixel with the line blend mode (`BLEND_LINE`, `r_defs.h:267`):
+/// `dst` is the existing pixel, `color` the one being drawn.
+pub fn line_blend(mode: BlendMode, dst: Px, color: Px) -> Px {
+    let t = &**TABLE;
+    match mode {
+        BlendMode::Additive => add(dst, color),
+        BlendMode::Maximum => max(dst, color),
+        BlendMode::FiftyFifty => avg(dst, color),
+        BlendMode::Subtractive1 => sub(dst, color),
+        BlendMode::Subtractive2 => sub(color, dst),
+        BlendMode::Multiply => bytes(dst, color, 3, |x, y| u32::from(t[x as usize][y as usize])),
+        BlendMode::Adjustable(v) => {
+            let v = usize::from(v);
+            bytes(dst, color, 3, |x, y| {
+                u32::from(t[x as usize][v]) + u32::from(t[y as usize][255 - v])
+            })
         }
-        odd ^= 1;
+        BlendMode::Xor => Px(dst.0 ^ color.0),
+        BlendMode::Minimum => min(dst, color),
+        _ => color,
     }
 }
 
@@ -128,68 +180,92 @@ fn every_other_pixel(src: &[Px], dst: &mut [Px], width: usize) {
 mod tests {
     use super::*;
 
-    fn one(mode: BlendMode, s: u32, d: u32) -> u32 {
-        let mut dst = [Px(d)];
-        blend_buffers(mode, &[Px(s)], &mut dst, 1, &[]);
+    fn list(mode: BlendMode, s: u32, d: u32) -> u32 {
+        // Four pixels so the MMX block loops cover them.
+        let mut dst = [Px(d); 4];
+        list_blend(mode, &[Px(s); 4], &mut dst, 4, &[]);
         dst[0].0
     }
 
     #[test]
-    fn sse_kernels() {
+    fn list_blends() {
         assert_eq!(
-            one(BlendMode::Additive, 0x00f0_1020, 0x0020_f010),
+            list(BlendMode::Additive, 0x00f0_1020, 0x0020_f010),
             0x00ff_ff30
         );
         assert_eq!(
-            one(BlendMode::FiftyFifty, 0x00ff_0101, 0x00ff_0303),
+            list(BlendMode::FiftyFifty, 0x00ff_0101, 0x00ff_0303),
             0x00fe_0101
         );
         assert_eq!(
-            one(BlendMode::Subtractive1, 0x0010_2030, 0x0020_1040),
+            list(BlendMode::Subtractive1, 0x0010_2030, 0x0020_1040),
             0x0010_0010
         );
         assert_eq!(
-            one(BlendMode::Multiply, 0x00ff_8000, 0x00ff_80ff),
+            list(BlendMode::Multiply, 0x00ff_8000, 0x00ff_80ff),
             0x00fe_4000
         );
-        // v = 255 keeps src almost unchanged: (x·255 + y·0) >> 8.
+        // v weights the new layer; v = 0 darkens the destination slightly.
         assert_eq!(
-            one(BlendMode::Adjustable(255), 0x00ff_8040, 0x0000_0000),
-            0x00fe_7f3f
+            list(BlendMode::Adjustable(0), 0x00ff_ffff, 0x0080_4020),
+            0x007f_3f1f
         );
         assert_eq!(
-            one(BlendMode::Adjustable(0), 0x00ff_ffff, 0x0080_4020),
-            0x007f_3f1f
+            list(BlendMode::Maximum, 0x1100_0001, 0x2200_0100),
+            0x0000_0101
         );
     }
 
     #[test]
-    fn buffer_mask_uses_brightest_byte() {
+    fn mmx_tails_stay_untouched() {
+        let mut dst = [Px(0); 7];
+        list_blend(BlendMode::Additive, &[Px(1); 7], &mut dst, 7, &[]);
+        assert_eq!(dst.map(|p| p.0), [1, 1, 1, 1, 0, 0, 0]);
+    }
+
+    #[test]
+    fn every_other_line_and_pixel() {
+        let src = [Px(1); 12];
+        let mut dst = [Px(0); 12];
+        list_blend(BlendMode::EveryOtherLine, &src, &mut dst, 4, &[]); // 4×3: only row 0 (3 / 2 = 1 pair)
+        assert_eq!(dst.map(|p| p.0), [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let mut dst = [Px(0); 12];
+        list_blend(BlendMode::EveryOtherPixel, &src, &mut dst, 4, &[]);
+        assert_eq!(dst.map(|p| p.0), [1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0]);
+    }
+
+    #[test]
+    fn buffer_mask() {
         let mask = Image {
-            size: rvs_core::Size { w: 1, h: 1 },
-            data: vec![Px(0x0000_ff00)],
+            size: rvs_core::Size { w: 2, h: 1 },
+            data: vec![Px(0x0000_ff00); 2],
         };
-        let mut dst = [Px(0x0010_1010)];
-        blend_buffers(
+        let mut dst = [Px(0x0010_1010); 2];
+        list_blend(
             BlendMode::Buffer {
                 index: 0,
                 invert: false,
             },
-            &[Px(0x00ff_ffff)],
+            &[Px(0x00ff_ffff); 2],
             &mut dst,
-            1,
+            2,
             &[Some(mask)],
         );
         assert_eq!(dst[0].0, 0x00fe_fefe);
     }
 
     #[test]
-    fn every_other_pixel_walk() {
-        let src = [Px(1); 8];
-        let mut dst = [Px(0); 8];
-        every_other_pixel(&src, &mut dst, 4); // 4×2
-        let got: Vec<u32> = dst.iter().map(|p| p.0).collect();
-        // Row 0 writes 2, 4; row 1 starts at 5 and writes 7 (9 is out of range).
-        assert_eq!(got, [0, 0, 1, 0, 1, 0, 0, 1]);
+    fn line_blends_use_the_float_table() {
+        // (255/255.0)·128 = 128; (128/255.0)·255 = 128.
+        assert_eq!(
+            line_blend(BlendMode::Multiply, Px(0x00ff_ff80), Px(0x0080_80ff)).0,
+            0x0080_8080
+        );
+        // Adjustable 255 keeps the existing pixel.
+        assert_eq!(
+            line_blend(BlendMode::Adjustable(255), Px(0x0012_3456), Px(0x00ff_ffff)).0,
+            0x0012_3456
+        );
+        assert_eq!(line_blend(BlendMode::Replace, Px(1), Px(2)).0, 2);
     }
 }

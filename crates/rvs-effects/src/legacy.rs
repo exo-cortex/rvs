@@ -14,6 +14,10 @@ use crate::meta::effect_list::{EffectList, EffectListConfig};
 use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
 use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
+use crate::render::clear_screen::{ClearScreen, ClearScreenConfig};
+use crate::trans::blur::{Blur, BlurConfig};
+use crate::trans::fadeout::{Fadeout, FadeoutConfig};
+use crate::trans::invert::{Invert, InvertConfig};
 
 /// Key of nodes whose effect id is unknown to rvs.
 pub const UNKNOWN: &str = "meta/unknown";
@@ -60,6 +64,21 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             }
             Some(k) if k == CustomBpm::INFO.key => {
                 let (c, enabled) = CustomBpmConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == ClearScreen::INFO.key => {
+                let (c, enabled) = ClearScreenConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Blur::INFO.key => {
+                let (c, enabled) = BlurConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Fadeout::INFO.key => {
+                node(k, true, to_json(&FadeoutConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == Invert::INFO.key => {
+                let (c, enabled) = InvertConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
             Some(k) => node(k, true, json!({ "legacy_payload": data }), vec![]),

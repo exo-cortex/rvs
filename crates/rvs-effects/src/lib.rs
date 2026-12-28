@@ -4,8 +4,8 @@
 //!
 //! ```text
 //! rvs-effects/src
-//! ├── render/   superscope, simple, dot_plane, ring, text, picture, …
-//! ├── trans/    movement, dynamic_movement, blur, water, color_map, …
+//! ├── render/   clear_screen ✓, superscope, simple, dot_plane, ring, text, picture, …
+//! ├── trans/    blur ✓, fadeout ✓, invert ✓, movement, dynamic_movement, water, color_map, …
 //! ├── misc/     comment ✓, custom_bpm ✓, set_render_mode ✓, buffer_save, global_vars, …
 //! ├── meta/     effect_list ✓ (control; the engine runs the children)
 //! ├── blend.rs  whole-buffer blends as vis_avs computes them
@@ -24,3 +24,5 @@ pub mod codec;
 pub mod legacy;
 pub mod meta;
 pub mod misc;
+pub mod render;
+pub mod trans;
