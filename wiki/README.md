@@ -17,7 +17,8 @@ wiki/
 │   ├── all-or-nothing.md         can every preset run GPU-only? (verdict + hard cases)
 │   └── exactness.md              bit-exact GPU: integer math, rand, bilinear, line raster
 ├── corpus/
-│   └── effect-usage.md           which effects presets actually use (P1 priority list)
+│   ├── effect-usage.md           which effects presets actually use (P1 priority list)
+│   └── eel-compile.md            all corpus EEL code through rvs-eel: what gets dropped and why
 ├── fusion/
 │   └── effect-merging.md         which effects are "the same effect with other parameters"
 ├── modern/
