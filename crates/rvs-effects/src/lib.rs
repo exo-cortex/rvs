@@ -6,8 +6,11 @@
 //! rvs-effects/src
 //! ├── render/   superscope, simple, dot_plane, ring, text, picture, …
 //! ├── trans/    movement, dynamic_movement, blur, water, color_map, …
-//! ├── misc/     buffer_save, custom_bpm, set_render_mode, global_vars, …
-//! └── meta/     effect_list, root
+//! ├── misc/     comment ✓, custom_bpm ✓, set_render_mode ✓, buffer_save, global_vars, …
+//! ├── meta/     effect_list ✓ (control; the engine runs the children)
+//! ├── blend.rs  whole-buffer blends as vis_avs computes them
+//! ├── codec.rs  reading legacy payloads
+//! └── legacy.rs legacy preset → PresetDoc
 //! ```
 //!
 //! Each module provides `impl Effect` (control) and `impl Pixels<Cpu>`.
@@ -15,3 +18,9 @@
 //! vis_avs (`rvs-oracle`), and GPU impls are compared to them.
 //!
 //! Status and porting notes per effect: `wiki/effects/`.
+
+pub mod blend;
+pub mod codec;
+pub mod legacy;
+pub mod meta;
+pub mod misc;

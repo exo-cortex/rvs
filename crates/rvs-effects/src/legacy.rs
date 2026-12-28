@@ -1,0 +1,80 @@
+//! Legacy `.avs` → [`PresetDoc`].
+//!
+//! Ported effects decode their payload into their typed config. Everything
+//! else keeps its raw bytes (`{"legacy_payload": [...]}`) under its effect
+//! key, or under `meta/unknown` when no key is known, so nothing is lost
+//! and `Registry::missing` can list what still needs porting.
+
+use rvs_core::{Effect, EffectKey};
+use rvs_preset::legacy::{LegacyBody, LegacyEffectId, LegacyNode, LegacyPreset};
+use rvs_preset::{NodeDoc, PresetDoc, legacy_ids};
+use serde_json::{Value, json};
+
+use crate::meta::effect_list::{EffectList, EffectListConfig};
+use crate::misc::comment::{Comment, CommentConfig};
+use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
+use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
+
+/// Key of nodes whose effect id is unknown to rvs.
+pub const UNKNOWN: &str = "meta/unknown";
+
+pub fn preset_doc(p: &LegacyPreset) -> PresetDoc {
+    PresetDoc {
+        meta: json!({}),
+        clear_every_frame: p.clear_every_frame != 0,
+        nodes: p.effects.iter().map(node_doc).collect(),
+    }
+}
+
+fn node(key: &str, enabled: bool, config: Value, children: Vec<NodeDoc>) -> NodeDoc {
+    NodeDoc {
+        id: None,
+        effect: EffectKey(key.to_owned()),
+        enabled,
+        comment: String::new(),
+        config,
+        children,
+    }
+}
+
+fn to_json<T: serde::Serialize>(config: &T) -> Value {
+    serde_json::to_value(config).unwrap_or_default()
+}
+
+fn node_doc(n: &LegacyNode) -> NodeDoc {
+    let key = legacy_ids::lookup(&n.id).map(|k| k.key);
+    match &n.body {
+        LegacyBody::List(list) => node(
+            EffectList::INFO.key,
+            list.header.enabled,
+            to_json(&EffectListConfig::from_legacy(&list.header)),
+            list.children.iter().map(node_doc).collect(),
+        ),
+        LegacyBody::Payload(data) => match key {
+            Some(k) if k == Comment::INFO.key => {
+                node(k, true, to_json(&CommentConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == SetRenderMode::INFO.key => {
+                let (c, enabled) = SetRenderModeConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == CustomBpm::INFO.key => {
+                let (c, enabled) = CustomBpmConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) => node(k, true, json!({ "legacy_payload": data }), vec![]),
+            None => {
+                let id = match &n.id {
+                    LegacyEffectId::Builtin(i) => json!(i),
+                    LegacyEffectId::Ape { id, .. } => json!(id.to_string()),
+                };
+                node(
+                    UNKNOWN,
+                    true,
+                    json!({ "legacy_id": id, "legacy_payload": data }),
+                    vec![],
+                )
+            }
+        },
+    }
+}

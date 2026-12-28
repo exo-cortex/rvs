@@ -66,6 +66,12 @@ version = "0.0.1"
 [[package]]
 name = "rvs-effects"
 version = "0.0.1"
+dependencies = [
+ "rvs-core",
+ "rvs-preset",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "rvs-engine"

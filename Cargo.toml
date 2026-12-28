@@ -27,6 +27,7 @@ license = "BSD-3-Clause" # inherited from vis_avs — see ARCHITECTURE.md "Open 
 rvs-core = { path = "crates/rvs-core" }
 rvs-protocol = { path = "crates/rvs-protocol" }
 rvs-preset = { path = "crates/rvs-preset" }
+rvs-effects = { path = "crates/rvs-effects" }
 
 # external — only what the skeleton needs today. Planned crates are listed
 # in ARCHITECTURE.md §9 and get added when the code that needs them lands.
