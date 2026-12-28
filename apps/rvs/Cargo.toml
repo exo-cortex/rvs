@@ -1,6 +1,6 @@
 [package]
 name = "rvs"
-description = "Windowed player + editor (winit + wgpu + egui). A protocol client of an in-process engine."
+description = "Windowed player (live CPU viewer for now; schema-driven egui editor in P2)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,13 @@ license.workspace = true
 publish = false
 
 [dependencies]
+rvs-core.workspace = true
+rvs-preset.workspace = true
+rvs-effects.workspace = true
+rvs-engine = { path = "../../crates/rvs-engine" }
+rvs-audio = { path = "../../crates/rvs-audio" }
+eframe.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
