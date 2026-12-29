@@ -25,7 +25,7 @@ use rvs_core::frame::{FrameCx, SetupCx};
 use rvs_core::params::{CodeLang, ParamKind, ParamPath, ParamSpec};
 use rvs_core::{Cpu, CpuTarget, Effect, EffectInfo, Group, LegacyId, Pixels, Prepared, Px};
 use rvs_eel::{Code, VarId, Vm};
-use rvs_preset::text::{decode_win1252, encode_win1252};
+use rvs_preset::text::encode_win1252;
 use serde::{Deserialize, Serialize};
 
 use crate::blend::{adj_mmx, blend4_16_mmx};
@@ -152,17 +152,7 @@ impl DynamicMovementConfig {
     pub fn from_legacy(data: &[u8]) -> Self {
         let mut c = Self::default();
         let mut p = Payload::new(data);
-        let code = [&mut c.point, &mut c.frame, &mut c.beat, &mut c.init];
-        if data.first() == Some(&1) {
-            p.bytes(1);
-            for s in code {
-                *s = p.load_string();
-            }
-        } else if let Some(fields) = p.bytes(1024) {
-            for (s, f) in code.into_iter().zip(fields.chunks(256)) {
-                *s = decode_win1252(f.iter().position(|&b| b == 0).map_or(f, |k| &f[..k]));
-            }
-        }
+        [c.point, c.frame, c.beat, c.init] = p.code_blocks();
         let mut int = |d: i64| p.i32().map_or(d, i64::from);
         c.subpixel = int(1) != 0;
         c.rectangular = int(0) != 0;

@@ -22,6 +22,11 @@ impl<'a> Payload<'a> {
         Some(i32::from_le_bytes(bytes.try_into().ok()?))
     }
 
+    /// `GET_FLOAT` (Starfield, Interferences): the int's bits as an f32.
+    pub fn f32(&mut self) -> Option<f32> {
+        self.i32().map(|v| f32::from_bits(v.cast_unsigned()))
+    }
+
     /// The next `n` bytes, if that many are left.
     pub fn bytes(&mut self, n: usize) -> Option<&'a [u8]> {
         let bytes = self.data.get(self.pos..self.pos + n)?;
@@ -43,6 +48,21 @@ impl<'a> Payload<'a> {
                 decode_win1252(s.iter().position(|&b| b == 0).map_or(s, |k| &s[..k]))
             }
             _ => String::new(),
+        }
+    }
+
+    /// EEL code blocks as SuperScope, Dynamic Movement, Dynamic Shift, Color
+    /// Modifier save them: byte 1, then `N` [`load_string`](Self::load_string)s;
+    /// otherwise (older presets) `N` fixed 256-byte fields, each cut at NUL.
+    pub fn code_blocks<const N: usize>(&mut self) -> [String; N] {
+        let cut = |s: &[u8]| decode_win1252(s.iter().position(|&b| b == 0).map_or(s, |k| &s[..k]));
+        if self.data.get(self.pos) == Some(&1) {
+            self.pos += 1;
+            std::array::from_fn(|_| self.load_string())
+        } else if let Some(fields) = self.bytes(N * 256) {
+            std::array::from_fn(|i| cut(&fields[i * 256..(i + 1) * 256]))
+        } else {
+            std::array::from_fn(|_| String::new())
         }
     }
 

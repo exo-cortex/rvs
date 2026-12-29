@@ -37,6 +37,11 @@ static TABLE: LazyLock<Box<[[u8; 256]; 256]>> = LazyLock::new(|| {
     t
 });
 
+/// `g_blendtable[i][j]` = `(unsigned char)((i / 255.0) * (float)j)`.
+pub(crate) fn blend_table() -> &'static [[u8; 256]; 256] {
+    &TABLE
+}
+
 #[inline]
 fn byte(p: u32, i: u32) -> u32 {
     (p >> (8 * i)) & 0xff

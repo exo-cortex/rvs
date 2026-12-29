@@ -139,19 +139,7 @@ impl SuperscopeConfig {
     pub fn from_legacy(data: &[u8]) -> Self {
         let mut c = SuperscopeConfig::default();
         let mut p = Payload::new(data);
-        let mut code = [&mut c.point, &mut c.frame, &mut c.beat, &mut c.init];
-        if data.first() == Some(&1) {
-            p.bytes(1);
-            for s in code {
-                *s = p.load_string();
-            }
-        } else if let Some(fields) = p.bytes(1024) {
-            for (s, f) in code.iter_mut().zip(fields.chunks(256)) {
-                **s = rvs_preset::text::decode_win1252(
-                    f.iter().position(|&b| b == 0).map_or(f, |k| &f[..k]),
-                );
-            }
-        }
+        [c.point, c.frame, c.beat, c.init] = p.code_blocks();
         if let Some(ch) = p.i32() {
             c.channel = match ch & 3 {
                 0 => AudioChannel::Left,
