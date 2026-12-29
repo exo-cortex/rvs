@@ -16,6 +16,8 @@ use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
 use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
 use crate::render::clear_screen::{ClearScreen, ClearScreenConfig};
+use crate::render::moving_particle::{MovingParticle, MovingParticleConfig};
+use crate::render::simple::{Simple, SimpleConfig};
 use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::fadeout::{Fadeout, FadeoutConfig};
 use crate::trans::fast_brightness::{FastBrightness, FastBrightnessConfig};
@@ -69,6 +71,13 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             }
             Some(k) if k == CustomBpm::INFO.key => {
                 let (c, enabled) = CustomBpmConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Simple::INFO.key => {
+                node(k, true, to_json(&SimpleConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == MovingParticle::INFO.key => {
+                let (c, enabled) = MovingParticleConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == ClearScreen::INFO.key => {
