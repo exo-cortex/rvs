@@ -21,6 +21,8 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Bass Spin | triangle span starting left of the frame: `xl -= x` lengthens it and the write runs into the next row | span clipped to the frame | out-of-row writes are a bug | replicate the long span |
 | Timescope | `nbands > 576` reads past the spectrum | band index clamped to 575 | no out-of-bounds reads | — |
 | Dot Fountain | quiet waveform gives colour index down to −16: reads the 16 ints *before* `color_tab` (the last fountain points, floats as ints) | index clamped to 0 | out-of-bounds read | read garbage from point memory |
+| SuperScope | the last point interpolates with `fa_data[576]`, one past the end (the next channel's first sample, or stack garbage for "center") | reuses the last sample | out-of-bounds read | read the neighbouring array |
+| SuperScope | lines to points beyond the int range (NaN, huge `x`/`y`) run through overflowing line arithmetic | lines with an endpoint beyond ±2²⁴ px are skipped | the original draws garbage or nothing there | wrapping line arithmetic |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
