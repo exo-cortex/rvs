@@ -16,7 +16,7 @@
 | phase | goal | done when |
 |---|---|---|
 | **P0** foundation | workspace, core traits, protocol types, wiki analysis | ✅ skeleton builds; this doc + `wiki/` reviewed by both of you |
-| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); CPU tree executor + Effect List ✅, Comment/Set Render Mode/Custom BPM ✅, Clear Screen/Fadeout/Invert/Blur/Buffer Save/Unique Tone/Fast Brightness/Water/Mirror (simple version) ✅; `rvs-headless` PNG output and the `rvs` live viewer ✅; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
+| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); CPU tree executor + Effect List ✅, Comment/Set Render Mode/Custom BPM ✅, Clear Screen/Fadeout/Invert/Blur/Buffer Save/Unique Tone/Fast Brightness/Water/Mirror (simple version) ✅; line drawing (original `linedraw.cpp`) + Simple, Moving Particle ✅ (57 corpus presets now run completely); `rvs-headless` PNG output and the `rvs` live viewer ✅; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
 | **P2** engine + control | `Engine::apply`, undo/redo, events; socket transport; windowed player; schema-generated egui editor | edit a preset live from the editor *and* from a socket client at the same time |
 | **P3** all effects (CPU) | remaining legacy effects; `rayon` rows; Cranelift EEL JIT | ≥ 99 % of a preset corpus loads; perf ≥ vis_avs |
 | **P4** GPU Exact | `Pixels<Gpu>` for every effect, integer WGSL, `Backend::Auto` | every effect bit-exact on GPU; whole presets run GPU-only |
@@ -35,6 +35,43 @@ pass is planned in general.
 **Prioritise by data:** port in order of usage × difficulty. Usage comes from
 `tools/preset-stats` over the corpus (`wiki/corpus/effect-usage.md`),
 difficulty from `wiki/effects/README.md`.
+
+---
+
+## Status and next steps (2026-12-28)
+
+```text
+main (pushed)                          branch eel (pushed, for the EEL owner)
+├─ legacy .avs reader, Win-1252        ├─ rvs-eel parser (M1) + interpreter (M2)
+├─ CPU tree executor (original AVS     └─ rvs-oracle + eel-oracle vs vis_avs' EEL2
+│  list semantics) + CpuPlayer             (9 678 presets identical, 445 differ)
+├─ 16 effects on the CPU: Effect List, Comment, Set Render Mode, Custom BPM,
+│  Clear Screen, Fadeout, Invert, Blur, Buffer Save, Unique Tone,
+│  Fast Brightness, Water, Mirror (simple)
+├─ tools: rvs-headless (PNG), rvs (live viewer), preset-stats, tree-smoke
+└─ docs: wiki/legacy/deviations.md (every difference from the original)
+```
+
+How to look at something:
+
+```sh
+cargo run --release -p rvs -- examples/demo-water.json                  # window
+cargo run --release -p rvs-headless -- preset.avs --png out.png --scale 2
+cargo run --release -p preset-stats --bin tree-smoke -- ../preset_corpus/avs/presets
+```
+
+Next, in suggested order:
+
+| # | what | why |
+|---|---|---|
+| 1 | more simple renders on the new line drawing: Dot Fountain, Ring, Rotating Stars, Oscilloscope Star, Dot Grid, Dot Plane, Bass Spin, Timescope (Simple + Moving Particle done) | first effects that draw shapes; Water/Mirror/Blur get content |
+| 2 | viewer remote control (local socket: load, pause, step, set parameter, screenshot) | an agent can show things in a running viewer; first step of the P2 socket transport |
+| 3 | Color Map (47 % of presets), Convolution (37.5 %) | most common effects without EEL |
+| 4 | golden frames: render presets with the original AVS DLL (Windows/Wine harness), compare pixel by pixel | turns "ported from the source" into "verified"; done before by Lukas' friend |
+| — | EEL decisions (section below) | unblocks SuperScope, Dynamic Movement, Movement |
+
+Later: Blur as "legacy blur" plus a fast default; a thorough performance pass;
+the GPU phases.
 
 ---
 

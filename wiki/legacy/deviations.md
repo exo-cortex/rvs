@@ -17,6 +17,7 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Mirror | "transition duration" 0 → division by zero (crash) | treated as 1 | no crashes | — |
 | Mirror | on-beat random uses the process-wide MSVC `rand()` | same generator family, but the call order across effects isn't guaranteed identical | randomness quality/sequence doesn't matter here (Lukas) | identical `rand()` call order |
 | Blur, Water | frames smaller than 2×2 read outside the buffer | left unchanged | no undefined behaviour | — |
+| Simple | `float` arithmetic, possibly kept in x87 extended precision between steps | `f32` throughout | IEEE everywhere (as for EEL, ADR draft 0003) | x87 emulation; affects only values on rounding boundaries |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
