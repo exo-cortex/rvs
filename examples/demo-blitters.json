@@ -1,0 +1,9 @@
+{
+  "clear_every_frame": false,
+  "nodes": [
+    { "effect": "render/superscope", "config": { "draw_mode": "Lines", "colors": ["#ff8040", "#40c0ff"] } },
+    { "effect": "trans/roto-blitter", "config": { "zoom": 30, "rotation": 34, "blend": false, "on_beat_reverse": true, "reverse_speed": 2, "beat_zoom": 31, "on_beat_zoom": false, "subpixel": true } },
+    { "effect": "trans/colorfade", "config": { "faders": [4, -4, -2], "beat_faders": [4, -4, -2], "on_beat": false, "on_beat_random": false } },
+    { "effect": "trans/brightness", "config": { "blend_mode": "Replace", "red": -200, "green": -200, "blue": -200, "separate": false, "exclude": false, "exclude_color": "#000000", "distance": 16 } }
+  ]
+}

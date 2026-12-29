@@ -28,14 +28,16 @@ use rvs_effects::misc::{
 };
 use rvs_effects::render::{
     bass_spin::BassSpin, clear_screen::ClearScreen, dot_fountain::DotFountain, dot_grid::DotGrid,
-    dot_plane::DotPlane, moving_particle::MovingParticle, oscilloscope_star::OscilloscopeStar,
-    ring::Ring, rotating_stars::RotatingStars, simple::Simple, superscope::Superscope,
-    timescope::Timescope,
+    dot_plane::DotPlane, moving_particle::MovingParticle, on_beat_clear::OnBeatClear,
+    oscilloscope_star::OscilloscopeStar, ring::Ring, rotating_stars::RotatingStars, simple::Simple,
+    superscope::Superscope, timescope::Timescope,
 };
 use rvs_effects::trans::{
-    blur::Blur, dynamic_movement::DynamicMovement, fadeout::Fadeout,
-    fast_brightness::FastBrightness, invert::Invert, mirror::Mirror, movement::Movement,
-    unique_tone::UniqueTone, water::Water,
+    blitter_feedback::BlitterFeedback, blur::Blur, brightness::Brightness, color_clip::ColorClip,
+    colorfade::Colorfade, dynamic_movement::DynamicMovement, fadeout::Fadeout,
+    fast_brightness::FastBrightness, interleave::Interleave, invert::Invert, mirror::Mirror,
+    mosaic::Mosaic, movement::Movement, roto_blitter::RotoBlitter, unique_tone::UniqueTone,
+    water::Water,
 };
 use rvs_preset::{NodeDoc, PresetDoc};
 
@@ -54,6 +56,14 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<Superscope>();
     r.register::<DynamicMovement>();
     r.register::<Movement>();
+    r.register::<Brightness>();
+    r.register::<ColorClip>();
+    r.register::<Interleave>();
+    r.register::<Colorfade>();
+    r.register::<Mosaic>();
+    r.register::<OnBeatClear>();
+    r.register::<BlitterFeedback>();
+    r.register::<RotoBlitter>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
