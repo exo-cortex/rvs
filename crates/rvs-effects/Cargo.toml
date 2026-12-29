@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 rvs-core.workspace = true
 rvs-preset.workspace = true
+rvs-eel = { path = "../rvs-eel" }
 serde.workspace = true
 serde_json.workspace = true
 

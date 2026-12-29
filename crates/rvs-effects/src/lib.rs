@@ -23,6 +23,7 @@
 pub mod blend;
 pub mod codec;
 pub mod draw;
+pub mod eel;
 pub mod legacy;
 pub mod matrix;
 pub mod meta;

@@ -3216,6 +3216,7 @@ name = "rvs-effects"
 version = "0.0.1"
 dependencies = [
  "rvs-core",
+ "rvs-eel",
  "rvs-preset",
  "serde",
  "serde_json",

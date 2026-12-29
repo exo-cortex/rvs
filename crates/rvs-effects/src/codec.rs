@@ -22,6 +22,30 @@ impl<'a> Payload<'a> {
         Some(i32::from_le_bytes(bytes.try_into().ok()?))
     }
 
+    /// The next `n` bytes, if that many are left.
+    pub fn bytes(&mut self, n: usize) -> Option<&'a [u8]> {
+        let bytes = self.data.get(self.pos..self.pos + n)?;
+        self.pos += n;
+        Some(bytes)
+    }
+
+    /// Original `C_RBASE::load_string` (`rlib.cpp:43`): i32 size, then the
+    /// bytes if at least `size` are left *after* the size field; cut at the
+    /// first NUL (it's used as a C string).
+    pub fn load_string(&mut self) -> String {
+        let Some(size) = self.i32() else {
+            return String::new();
+        };
+        let left = self.data.len().saturating_sub(self.pos);
+        match usize::try_from(size) {
+            Ok(n) if n > 0 && left >= n => {
+                let s = self.bytes(n).unwrap_or_default();
+                decode_win1252(s.iter().position(|&b| b == 0).map_or(s, |k| &s[..k]))
+            }
+            _ => String::new(),
+        }
+    }
+
     /// `Effect::string_load_legacy` (`vis_avs/avs/vis_avs/effect.cpp:208`):
     /// u32 length (counted against the bytes left *including* the length
     /// field), then the bytes, cut at the first NUL.
