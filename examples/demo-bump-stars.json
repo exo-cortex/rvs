@@ -1,0 +1,10 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    { "effect": "render/starfield", "config": { "color": "#a0c0ff", "blend_mode": "Replace", "warp_speed": 6.0, "stars": 600, "on_beat": true, "beat_speed": 20.0, "beat_duration": 15 } },
+    { "effect": "render/superscope", "config": { "draw_mode": "Lines", "colors": ["#ffffff"] } },
+    { "effect": "trans/blur", "config": {} },
+    { "effect": "trans/water-bump", "config": { "density": 6, "depth": 600, "random_drop": true, "drop_x": "Center", "drop_y": "Center", "drop_radius": 20, "method": 0 } },
+    { "effect": "trans/bump", "config": { "depth": 60, "blend_mode": "Additive", "show_light": true } }
+  ]
+}

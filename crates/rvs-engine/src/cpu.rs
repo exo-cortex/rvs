@@ -30,14 +30,16 @@ use rvs_effects::render::{
     bass_spin::BassSpin, clear_screen::ClearScreen, dot_fountain::DotFountain, dot_grid::DotGrid,
     dot_plane::DotPlane, moving_particle::MovingParticle, on_beat_clear::OnBeatClear,
     oscilloscope_star::OscilloscopeStar, ring::Ring, rotating_stars::RotatingStars, simple::Simple,
-    superscope::Superscope, timescope::Timescope,
+    starfield::Starfield, superscope::Superscope, timescope::Timescope,
 };
 use rvs_effects::trans::{
-    blitter_feedback::BlitterFeedback, blur::Blur, brightness::Brightness, color_clip::ColorClip,
-    colorfade::Colorfade, dynamic_movement::DynamicMovement, fadeout::Fadeout,
-    fast_brightness::FastBrightness, interleave::Interleave, invert::Invert, mirror::Mirror,
-    mosaic::Mosaic, movement::Movement, roto_blitter::RotoBlitter, unique_tone::UniqueTone,
-    water::Water,
+    blitter_feedback::BlitterFeedback, blur::Blur, brightness::Brightness, bump::Bump,
+    color_clip::ColorClip, color_modifier::ColorModifier, colorfade::Colorfade,
+    distance_modifier::DistanceModifier, dynamic_movement::DynamicMovement,
+    dynamic_shift::DynamicShift, fadeout::Fadeout, fast_brightness::FastBrightness, grain::Grain,
+    interferences::Interferences, interleave::Interleave, invert::Invert, mirror::Mirror,
+    mosaic::Mosaic, movement::Movement, roto_blitter::RotoBlitter, scatter::Scatter,
+    unique_tone::UniqueTone, water::Water, water_bump::WaterBump,
 };
 use rvs_preset::{NodeDoc, PresetDoc};
 
@@ -64,6 +66,15 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<OnBeatClear>();
     r.register::<BlitterFeedback>();
     r.register::<RotoBlitter>();
+    r.register::<Bump>();
+    r.register::<Starfield>();
+    r.register::<Interferences>();
+    r.register::<DynamicShift>();
+    r.register::<ColorModifier>();
+    r.register::<DistanceModifier>();
+    r.register::<Grain>();
+    r.register::<Scatter>();
+    r.register::<WaterBump>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
