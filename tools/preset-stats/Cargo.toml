@@ -12,6 +12,11 @@ rvs-preset.workspace = true
 rvs-core.workspace = true
 rvs-effects.workspace = true
 rvs-engine = { path = "../../crates/rvs-engine" }
+rvs-eel = { path = "../../crates/rvs-eel" }
+
+# The EEL oracle (eel-oracle) exists only in 32-bit x86 builds.
+[target.'cfg(target_arch = "x86")'.dependencies]
+rvs-oracle = { path = "../../crates/rvs-oracle" }
 
 [lints]
 workspace = true

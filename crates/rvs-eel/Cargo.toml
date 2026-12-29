@@ -7,7 +7,23 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+jit = ["dep:cranelift-codegen", "dep:cranelift-frontend", "dep:cranelift-module", "dep:cranelift-jit", "dep:cranelift-native"]
+wgsl = ["dep:naga"]
+
 [dependencies]
+rvs-core.workspace = true
+thiserror.workspace = true
+libm.workspace = true
+cranelift-codegen = { workspace = true, optional = true }
+cranelift-frontend = { workspace = true, optional = true }
+cranelift-module = { workspace = true, optional = true }
+cranelift-jit = { workspace = true, optional = true }
+cranelift-native = { workspace = true, optional = true }
+naga = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true

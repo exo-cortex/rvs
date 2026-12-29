@@ -19,6 +19,7 @@ pub mod backend;
 pub mod blend;
 pub mod effect;
 pub mod frame;
+pub mod memory;
 pub mod params;
 pub mod pixel;
 pub mod types;

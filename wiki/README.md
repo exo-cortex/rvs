@@ -17,7 +17,9 @@ wiki/
 │   ├── all-or-nothing.md         can every preset run GPU-only? (verdict + hard cases)
 │   └── exactness.md              bit-exact GPU: integer math, rand, bilinear, line raster
 ├── corpus/
-│   └── effect-usage.md           which effects presets actually use (P1 priority list)
+│   ├── effect-usage.md           which effects presets actually use (P1 priority list)
+│   ├── eel-compile.md            all corpus EEL code through rvs-eel: what gets dropped and why
+│   └── eel-oracle.md             rvs-eel vs vis_avs' EEL on every preset (branch `eel`)
 ├── fusion/
 │   └── effect-merging.md         which effects are "the same effect with other parameters"
 ├── modern/
@@ -31,7 +33,8 @@ wiki/
 │   └── rust-agent-tooling.md     tools/skills/crates for writing idiomatic Rust with agents
 └── decisions/                    short ADRs: context → decision → consequences
     ├── 0001-control-pixel-split.md
-    └── 0002-wiki-collab.md
+    ├── 0002-wiki-collab.md
+    └── 0003-eel-maths-and-syntax-modes.md
 ```
 
 ## Editing rules (for every agent and human)

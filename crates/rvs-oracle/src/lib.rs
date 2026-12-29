@@ -9,3 +9,9 @@
 //! ```
 //!
 //! Needs `unsafe` (FFI) and therefore opts out of the workspace lint.
+//!
+//! Today it provides [`eel`]: vis_avs' WDL-EEL2, compiled by `build.rs` for
+//! 32-bit x86 only (`cargo test -p rvs-oracle --target i686-unknown-linux-gnu`).
+
+#[cfg(eel_oracle)]
+pub mod eel;
