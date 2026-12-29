@@ -15,9 +15,17 @@ use crate::misc::buffer_save::{BufferSave, BufferSaveConfig};
 use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
 use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
+use crate::render::bass_spin::{BassSpin, BassSpinConfig};
 use crate::render::clear_screen::{ClearScreen, ClearScreenConfig};
+use crate::render::dot_fountain::{DotFountain, DotFountainConfig};
+use crate::render::dot_grid::{DotGrid, DotGridConfig};
+use crate::render::dot_plane::DotPlane;
 use crate::render::moving_particle::{MovingParticle, MovingParticleConfig};
+use crate::render::oscilloscope_star::{OscilloscopeStar, OscilloscopeStarConfig};
+use crate::render::ring::{Ring, RingConfig};
+use crate::render::rotating_stars::{RotatingStars, RotatingStarsConfig};
 use crate::render::simple::{Simple, SimpleConfig};
+use crate::render::timescope::{Timescope, TimescopeConfig};
 use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::fadeout::{Fadeout, FadeoutConfig};
 use crate::trans::fast_brightness::{FastBrightness, FastBrightnessConfig};
@@ -52,6 +60,7 @@ fn to_json<T: serde::Serialize>(config: &T) -> Value {
     serde_json::to_value(config).unwrap_or_default()
 }
 
+#[expect(clippy::too_many_lines, reason = "one match arm per effect")]
 fn node_doc(n: &LegacyNode) -> NodeDoc {
     let key = legacy_ids::lookup(&n.id).map(|k| k.key);
     match &n.body {
@@ -73,6 +82,38 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
                 let (c, enabled) = CustomBpmConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
+            Some(k) if k == DotFountain::INFO.key || k == DotPlane::INFO.key => node(
+                k,
+                true,
+                to_json(&DotFountainConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == DotGrid::INFO.key => {
+                node(k, true, to_json(&DotGridConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == Timescope::INFO.key => {
+                let (c, enabled) = TimescopeConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == BassSpin::INFO.key => {
+                let (c, enabled) = BassSpinConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Ring::INFO.key => {
+                node(k, true, to_json(&RingConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == OscilloscopeStar::INFO.key => node(
+                k,
+                true,
+                to_json(&OscilloscopeStarConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == RotatingStars::INFO.key => node(
+                k,
+                true,
+                to_json(&RotatingStarsConfig::from_legacy(data)),
+                vec![],
+            ),
             Some(k) if k == Simple::INFO.key => {
                 node(k, true, to_json(&SimpleConfig::from_legacy(data)), vec![])
             }

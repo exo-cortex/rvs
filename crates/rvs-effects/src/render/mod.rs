@@ -1,3 +1,12 @@
+pub mod bass_spin;
 pub mod clear_screen;
+pub mod common;
+pub mod dot_fountain;
+pub mod dot_grid;
+pub mod dot_plane;
 pub mod moving_particle;
+pub mod oscilloscope_star;
+pub mod ring;
+pub mod rotating_stars;
 pub mod simple;
+pub mod timescope;

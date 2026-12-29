@@ -17,7 +17,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::codec::Payload;
 use crate::draw::Canvas;
-use crate::render::clear_screen::rgb_from_legacy;
+pub use crate::render::common::AudioChannel;
+use crate::render::common::{ColorCycle, TooManyColors, channel_data, legacy_colors};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SimpleKind {
@@ -44,14 +45,6 @@ impl SimpleKind {
             SimpleKind::LineScope | SimpleKind::SolidScope | SimpleKind::DotScope
         )
     }
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AudioChannel {
-    Left,
-    Right,
-    #[default]
-    Center,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,22 +149,13 @@ impl SimpleConfig {
             (false, 2) => SimpleKind::LineScope,
             (false, _) => SimpleKind::SolidScope,
         };
-        let channel = match (effect >> 2) & 3 {
-            0 => AudioChannel::Left,
-            1 => AudioChannel::Right,
-            _ => AudioChannel::Center,
-        };
+        let channel = AudioChannel::from_effect_bits(effect);
         let position = match (effect >> 4) & 3 {
             0 => Position::Top,
             1 => Position::Bottom,
             _ => Position::Center,
         };
-        let n = p.i32().unwrap_or(1);
-        let colors = if (0..=16).contains(&n) {
-            (0..n).map_while(|_| p.i32().map(rgb_from_legacy)).collect()
-        } else {
-            Vec::new()
-        };
+        let colors = legacy_colors(&mut p, TooManyColors::None);
         SimpleConfig {
             kind,
             channel,
@@ -183,7 +167,7 @@ impl SimpleConfig {
 
 #[derive(Debug, Default)]
 pub struct Simple {
-    color_pos: usize,
+    cycle: ColorCycle,
 }
 
 #[derive(Debug, Clone)]
@@ -215,41 +199,13 @@ impl Effect for Simple {
     }
 
     fn prepare(&mut self, c: &SimpleConfig, cx: &mut FrameCx<'_>) -> Prepared<SimpleFrame> {
-        if c.colors.is_empty() || cx.preinit {
+        if cx.preinit {
             return Prepared::Passthrough;
         }
-        // Colour cycle: 64 steps from each colour to the next.
-        self.color_pos += 1;
-        if self.color_pos >= c.colors.len() * 64 {
-            self.color_pos = 0;
-        }
-        let (p, r) = (self.color_pos / 64, (self.color_pos % 64) as u32);
-        let c1 = Px::from(c.colors[p]).0;
-        let c2 = Px::from(c.colors[if p + 1 < c.colors.len() { p + 1 } else { 0 }]).0;
-        let mix = |s: u32| ((((c1 >> s) & 255) * (63 - r) + ((c2 >> s) & 255) * r) / 64) << s;
-        let color = Px(mix(0) | mix(8) | mix(16));
-
-        let vis = &cx.audio.legacy;
-        let wave = c.kind.waveform();
-        let side = |ch: usize| -> [u8; LEGACY_LEN] {
-            if wave {
-                vis.waveform[ch].map(i8::cast_unsigned)
-            } else {
-                vis.spectrum[ch]
-            }
+        let Some(color) = self.cycle.next(&c.colors) else {
+            return Prepared::Passthrough;
         };
-        let data = match c.channel {
-            AudioChannel::Left => side(0),
-            AudioChannel::Right => side(1),
-            // `visdata[w][0][x]/2 + visdata[w][1][x]/2` on signed chars, also
-            // for the spectrum (values above 127 turn negative first).
-            AudioChannel::Center => {
-                let (l, r) = (side(0), side(1));
-                std::array::from_fn(|x| {
-                    (i32::from(l[x].cast_signed()) / 2 + i32::from(r[x].cast_signed()) / 2) as u8
-                })
-            }
-        };
+        let data = channel_data(&cx.audio.legacy, c.kind.waveform(), c.channel);
         Prepared::Render(SimpleFrame {
             kind: c.kind,
             position: c.position,
