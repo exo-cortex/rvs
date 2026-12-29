@@ -28,6 +28,9 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Dynamic Movement | frames below 3×3: division by zero or reads outside the frame | left unchanged | no crashes | — |
 | Movement | frames below 2×2: division by zero (wrap) or reads outside the frame | left unchanged | no crashes | — |
 | Movement | "source mapped on beat" flips the effect's own saved setting | a runtime flag flips; the config stays | configs don't change behind the user's back | flip the setting |
+| Colorfade | shifted channel looked up in `clip[]`, which covers −40..295; larger fader values read outside it | clamped to 0..255 for any value | out-of-bounds read | read neighbouring memory |
+| Mosaic | quality 0 or beat duration 0: division by zero | quality ≤ 0 does nothing, duration counts as ≥ 1 | no crashes | — |
+| Blitter Feedback | zoom-in with odd width and blend: the running output pointer starts at −1 (writes before the buffer) | writes outside the buffer are skipped | no out-of-bounds writes | — |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
@@ -43,6 +46,7 @@ Invisible, only matters for bit-exact comparisons:
 | Blur | MMX interior: a 64-bit shift leaks one bit from the neighbouring pixel into the top byte | not replicated |
 | Effect List 50/50 | MMX: same 64-bit shift leak, and `paddusb` on the top byte | top byte from the C formula |
 | Fadeout (black target) | MMX path also fades the top byte | top byte left as is |
+| On Beat Clear 50/50 | MMX 64-bit shift leaks a bit into the top byte | top byte from the C formula |
 | Clear Screen | writes the colour int unmasked (top byte from the saved COLORREF, normally 0) | colour stored as RGB, top byte 0 |
 
 (Replicated on purpose: Blur's rounding constants add to the top byte; list

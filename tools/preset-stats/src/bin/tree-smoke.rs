@@ -33,6 +33,7 @@ impl Resources for NoFiles {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "one linear script")]
 fn main() -> ExitCode {
     let roots: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
     if roots.is_empty() {
