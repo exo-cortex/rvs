@@ -40,7 +40,7 @@ fn main() -> ExitCode {
     std::panic::set_hook(Box::new(|_| {}));
     let reg = registry();
     let size = Size { w: 64, h: 48 };
-    let (mut presets, mut ran, mut no_ops) = (0usize, 0usize, 0usize);
+    let (mut presets, mut ran, mut no_ops, mut complete) = (0usize, 0usize, 0usize, Vec::new());
     let (mut errors, mut panics) = (Vec::new(), Vec::new());
     let mut seen = Dedupe::default();
     let started = Instant::now();
@@ -103,6 +103,9 @@ fn main() -> ExitCode {
             Ok(Ok(missing)) => {
                 ran += 1;
                 no_ops += missing;
+                if missing == 0 {
+                    complete.push(path.display().to_string());
+                }
             }
             Ok(Err(e)) => errors.push(format!("{}: {e}", path.display())),
             Err(_) => panics.push(path.display().to_string()),
@@ -113,6 +116,10 @@ fn main() -> ExitCode {
         errors.len(),
         panics.len()
     );
+    println!("fully supported (no no-op nodes): {}", complete.len());
+    for p in complete.iter().take(15) {
+        println!("  {p}");
+    }
     println!(
         "no-op (not yet ported) nodes: {no_ops}, time: {:.1} s",
         started.elapsed().as_secs_f64()
