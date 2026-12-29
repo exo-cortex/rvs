@@ -19,10 +19,33 @@ pub fn decode_win1252(bytes: &[u8]) -> String {
         .collect()
 }
 
+/// The inverse of [`decode_win1252`] (exact for every decoded string). A
+/// character Windows-1252 can't hold becomes byte 0x81 (undefined), so EEL
+/// still sees an invalid character there and drops that statement.
+pub fn encode_win1252(s: &str) -> Vec<u8> {
+    s.chars()
+        .map(|c| match u32::from(c) {
+            v @ (0..=0x7f | 0xa0..=0xff) => u8::try_from(v).unwrap_or(0x81),
+            _ => HIGH
+                .iter()
+                .position(|&h| h == c)
+                .and_then(|i| u8::try_from(0x80 + i).ok())
+                .unwrap_or(0x81),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
     fn decodes() {
         assert_eq!(super::decode_win1252(b"a\x80\xa3\xe9"), "a€£é");
+    }
+
+    #[test]
+    fn round_trips_every_byte() {
+        let all: Vec<u8> = (0..=255).collect();
+        assert_eq!(super::encode_win1252(&super::decode_win1252(&all)), all);
+        assert_eq!(super::encode_win1252("a\u{4e2d}"), b"a\x81");
     }
 }
