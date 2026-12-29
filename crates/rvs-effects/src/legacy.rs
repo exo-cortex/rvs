@@ -26,24 +26,33 @@ use crate::render::oscilloscope_star::{OscilloscopeStar, OscilloscopeStarConfig}
 use crate::render::ring::{Ring, RingConfig};
 use crate::render::rotating_stars::{RotatingStars, RotatingStarsConfig};
 use crate::render::simple::{Simple, SimpleConfig};
+use crate::render::starfield::{Starfield, StarfieldConfig};
 use crate::render::superscope::{Superscope, SuperscopeConfig};
 use crate::render::timescope::{Timescope, TimescopeConfig};
 use crate::trans::blitter_feedback::{BlitterFeedback, BlitterFeedbackConfig};
 use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::brightness::{Brightness, BrightnessConfig};
+use crate::trans::bump::{Bump, BumpConfig};
 use crate::trans::color_clip::{ColorClip, ColorClipConfig};
+use crate::trans::color_modifier::{ColorModifier, ColorModifierConfig};
 use crate::trans::colorfade::{Colorfade, ColorfadeConfig};
+use crate::trans::distance_modifier::{DistanceModifier, DistanceModifierConfig};
 use crate::trans::dynamic_movement::{DynamicMovement, DynamicMovementConfig};
+use crate::trans::dynamic_shift::{DynamicShift, DynamicShiftConfig};
 use crate::trans::fadeout::{Fadeout, FadeoutConfig};
 use crate::trans::fast_brightness::{FastBrightness, FastBrightnessConfig};
+use crate::trans::grain::{Grain, GrainConfig};
+use crate::trans::interferences::{Interferences, InterferencesConfig};
 use crate::trans::interleave::{Interleave, InterleaveConfig};
 use crate::trans::invert::{Invert, InvertConfig};
 use crate::trans::mirror::{Mirror, MirrorConfig};
 use crate::trans::mosaic::{Mosaic, MosaicConfig};
 use crate::trans::movement::{Movement, MovementConfig};
 use crate::trans::roto_blitter::{RotoBlitter, RotoBlitterConfig};
+use crate::trans::scatter::{Scatter, ScatterConfig};
 use crate::trans::unique_tone::{UniqueTone, UniqueToneConfig};
 use crate::trans::water::{Water, WaterConfig};
+use crate::trans::water_bump::{WaterBump, WaterBumpConfig};
 
 /// Key of nodes whose effect id is unknown to rvs.
 pub const UNKNOWN: &str = "meta/unknown";
@@ -150,6 +159,48 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
                 to_json(&RotoBlitterConfig::from_legacy(data)),
                 vec![],
             ),
+            Some(k) if k == Bump::INFO.key => {
+                let (c, enabled) = BumpConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Starfield::INFO.key => {
+                let (c, enabled) = StarfieldConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Interferences::INFO.key => {
+                let (c, enabled) = InterferencesConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == DynamicShift::INFO.key => node(
+                k,
+                true,
+                to_json(&DynamicShiftConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == ColorModifier::INFO.key => node(
+                k,
+                true,
+                to_json(&ColorModifierConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == DistanceModifier::INFO.key => node(
+                k,
+                true,
+                to_json(&DistanceModifierConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == Grain::INFO.key => {
+                let (c, enabled) = GrainConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Scatter::INFO.key => {
+                let (c, enabled) = ScatterConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == WaterBump::INFO.key => {
+                let (c, enabled) = WaterBumpConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
             Some(k) if k == Movement::INFO.key => {
                 node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])
             }
