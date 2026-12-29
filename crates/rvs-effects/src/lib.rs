@@ -24,6 +24,7 @@ pub mod blend;
 pub mod codec;
 pub mod draw;
 pub mod legacy;
+pub mod matrix;
 pub mod meta;
 pub mod misc;
 pub mod render;
