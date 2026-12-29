@@ -23,6 +23,11 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Dot Fountain | quiet waveform gives colour index down to −16: reads the 16 ints *before* `color_tab` (the last fountain points, floats as ints) | index clamped to 0 | out-of-bounds read | read garbage from point memory |
 | SuperScope | the last point interpolates with `fa_data[576]`, one past the end (the next channel's first sample, or stack garbage for "center") | reuses the last sample | out-of-bounds read | read the neighbouring array |
 | SuperScope | lines to points beyond the int range (NaN, huge `x`/`y`) run through overflowing line arithmetic | lines with an endpoint beyond ±2²⁴ px are skipped | the original draws garbage or nothing there | wrapping line arithmetic |
+| Dynamic Movement | source buffer missing: returns *before* running the frame/point code | code still runs (the frame stays unchanged as in the original) | the control step can't see buffers | skip the code when the buffer is missing |
+| Dynamic Movement | the last pixels of a row (when `(w<<16)/xres` isn't exact) read 6 never-written `interptab` entries (uninitialised heap) | those entries are 0 | no uninitialised reads | — (0 is the likely value anyway) |
+| Dynamic Movement | frames below 3×3: division by zero or reads outside the frame | left unchanged | no crashes | — |
+| Movement | frames below 2×2: division by zero (wrap) or reads outside the frame | left unchanged | no crashes | — |
+| Movement | "source mapped on beat" flips the effect's own saved setting | a runtime flag flips; the config stays | configs don't change behind the user's back | flip the setting |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
