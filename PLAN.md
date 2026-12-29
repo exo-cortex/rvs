@@ -16,7 +16,7 @@
 | phase | goal | done when |
 |---|---|---|
 | **P0** foundation | workspace, core traits, protocol types, wiki analysis | ✅ skeleton builds; this doc + `wiki/` reviewed by both of you |
-| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); CPU tree executor + Effect List ✅, Comment/Set Render Mode/Custom BPM ✅, Clear Screen/Fadeout/Invert/Blur/Buffer Save/Unique Tone/Fast Brightness/Water/Mirror (simple version) ✅; line drawing (original `linedraw.cpp`) + Simple, Moving Particle ✅ (57 corpus presets now run completely); `rvs-headless` PNG output and the `rvs` live viewer ✅; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
+| **P1** CPU core | preset JSON + legacy `.avs` reader ✅; EEL (see section "EEL", branch `eel`); CPU tree executor + Effect List ✅, Comment/Set Render Mode/Custom BPM ✅, Clear Screen/Fadeout/Invert/Blur/Buffer Save/Unique Tone/Fast Brightness/Water/Mirror (simple version) ✅; line drawing (original `linedraw.cpp`) + Simple, Moving Particle, Ring, Oscilloscope Star, Rotating Stars, Dot Grid, Dot Fountain, Dot Plane, Bass Spin, Timescope ✅ (80 corpus presets now run completely); `rvs-headless` PNG output and the `rvs` live viewer ✅; the ~12 most-used effects; `rvs-oracle` golden frames | 20 reference presets bit-exact vs vis_avs, rendered headless to PNG |
 | **P2** engine + control | `Engine::apply`, undo/redo, events; socket transport; windowed player; schema-generated egui editor | edit a preset live from the editor *and* from a socket client at the same time |
 | **P3** all effects (CPU) | remaining legacy effects; `rayon` rows; Cranelift EEL JIT | ≥ 99 % of a preset corpus loads; perf ≥ vis_avs |
 | **P4** GPU Exact | `Pixels<Gpu>` for every effect, integer WGSL, `Backend::Auto` | every effect bit-exact on GPU; whole presets run GPU-only |
@@ -64,7 +64,7 @@ Next, in suggested order:
 
 | # | what | why |
 |---|---|---|
-| 1 | more simple renders on the new line drawing: Dot Fountain, Ring, Rotating Stars, Oscilloscope Star, Dot Grid, Dot Plane, Bass Spin, Timescope (Simple + Moving Particle done) | first effects that draw shapes; Water/Mirror/Blur get content |
+| 1 | EEL on main: get presets rendering (Superscope, Dynamic Movement, …), quirks in a legacy mode | most of the corpus needs EEL |
 | 2 | viewer remote control (local socket: load, pause, step, set parameter, screenshot) | an agent can show things in a running viewer; first step of the P2 socket transport |
 | 3 | Color Map (47 % of presets), Convolution (37.5 %) | most common effects without EEL |
 | 4 | golden frames: render presets with the original AVS DLL (Windows/Wine harness), compare pixel by pixel | turns "ported from the source" into "verified"; done before by Lukas' friend |

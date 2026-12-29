@@ -18,6 +18,9 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Mirror | on-beat random uses the process-wide MSVC `rand()` | same generator family, but the call order across effects isn't guaranteed identical | randomness quality/sequence doesn't matter here (Lukas) | identical `rand()` call order |
 | Blur, Water | frames smaller than 2×2 read outside the buffer | left unchanged | no undefined behaviour | — |
 | Simple | `float` arithmetic, possibly kept in x87 extended precision between steps | `f32` throughout | IEEE everywhere (as for EEL, ADR draft 0003) | x87 emulation; affects only values on rounding boundaries |
+| Bass Spin | triangle span starting left of the frame: `xl -= x` lengthens it and the write runs into the next row | span clipped to the frame | out-of-row writes are a bug | replicate the long span |
+| Timescope | `nbands > 576` reads past the spectrum | band index clamped to 575 | no out-of-bounds reads | — |
+| Dot Fountain | quiet waveform gives colour index down to −16: reads the 16 ints *before* `color_tab` (the last fountain points, floats as ints) | index clamped to 0 | out-of-bounds read | read garbage from point memory |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
