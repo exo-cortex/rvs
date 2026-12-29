@@ -1,0 +1,12 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    { "effect": "render/timescope", "config": { "color": "#3060ff", "blend_mode": "Replace" } },
+    { "effect": "render/dot-grid", "config": { "spacing": 16, "x_move": 64, "y_move": 32, "blend_mode": "Additive", "colors": ["#606060"] } },
+    { "effect": "render/bass-spin", "config": { "mode": "Triangles", "left_color": "#ff4040", "right_color": "#40ff40" } },
+    { "effect": "render/ring", "config": { "source": "Oscilloscope", "position": "Left", "size": 12, "colors": ["#40c0ff", "#ff40c0"] } },
+    { "effect": "render/ring", "config": { "source": "Spectrum", "position": "Right", "size": 12, "colors": ["#ffc040"] } },
+    { "effect": "render/oscilloscope-star", "config": { "position": "Center", "size": 10, "rotation": 3, "colors": ["#80ff80"] } },
+    { "effect": "render/rotating-stars", "config": { "colors": ["#ffffff", "#ff8040"] } }
+  ]
+}

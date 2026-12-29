@@ -27,7 +27,9 @@ use rvs_effects::misc::{
     set_render_mode::SetRenderMode,
 };
 use rvs_effects::render::{
-    clear_screen::ClearScreen, moving_particle::MovingParticle, simple::Simple,
+    bass_spin::BassSpin, clear_screen::ClearScreen, dot_fountain::DotFountain, dot_grid::DotGrid,
+    dot_plane::DotPlane, moving_particle::MovingParticle, oscilloscope_star::OscilloscopeStar,
+    ring::Ring, rotating_stars::RotatingStars, simple::Simple, timescope::Timescope,
 };
 use rvs_effects::trans::{
     blur::Blur, fadeout::Fadeout, fast_brightness::FastBrightness, invert::Invert, mirror::Mirror,
@@ -47,6 +49,14 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<ClearScreen>();
     r.register::<MovingParticle>();
     r.register::<Simple>();
+    r.register::<Ring>();
+    r.register::<OscilloscopeStar>();
+    r.register::<RotatingStars>();
+    r.register::<DotGrid>();
+    r.register::<DotFountain>();
+    r.register::<DotPlane>();
+    r.register::<Timescope>();
+    r.register::<BassSpin>();
     r.register::<Blur>();
     r.register::<Fadeout>();
     r.register::<Invert>();

@@ -1,0 +1,7 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    { "effect": "render/dot-plane", "config": { "rotation_speed": 4, "angle": -20 } },
+    { "effect": "render/dot-fountain", "config": { "rotation_speed": 16, "angle": -20 } }
+  ]
+}
