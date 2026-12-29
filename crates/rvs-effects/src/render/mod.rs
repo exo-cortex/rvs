@@ -9,4 +9,5 @@ pub mod oscilloscope_star;
 pub mod ring;
 pub mod rotating_stars;
 pub mod simple;
+pub mod superscope;
 pub mod timescope;

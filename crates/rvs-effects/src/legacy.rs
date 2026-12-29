@@ -25,6 +25,7 @@ use crate::render::oscilloscope_star::{OscilloscopeStar, OscilloscopeStarConfig}
 use crate::render::ring::{Ring, RingConfig};
 use crate::render::rotating_stars::{RotatingStars, RotatingStarsConfig};
 use crate::render::simple::{Simple, SimpleConfig};
+use crate::render::superscope::{Superscope, SuperscopeConfig};
 use crate::render::timescope::{Timescope, TimescopeConfig};
 use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::fadeout::{Fadeout, FadeoutConfig};
@@ -99,6 +100,12 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
                 let (c, enabled) = BassSpinConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
+            Some(k) if k == Superscope::INFO.key => node(
+                k,
+                true,
+                to_json(&SuperscopeConfig::from_legacy(data)),
+                vec![],
+            ),
             Some(k) if k == Ring::INFO.key => {
                 node(k, true, to_json(&RingConfig::from_legacy(data)), vec![])
             }
