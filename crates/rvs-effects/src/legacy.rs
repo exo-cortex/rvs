@@ -34,8 +34,10 @@ use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::brightness::{Brightness, BrightnessConfig};
 use crate::trans::bump::{Bump, BumpConfig};
 use crate::trans::color_clip::{ColorClip, ColorClipConfig};
+use crate::trans::color_map::{ColorMap, ColorMapConfig};
 use crate::trans::color_modifier::{ColorModifier, ColorModifierConfig};
 use crate::trans::colorfade::{Colorfade, ColorfadeConfig};
+use crate::trans::convolution::{Convolution, ConvolutionConfig};
 use crate::trans::distance_modifier::{DistanceModifier, DistanceModifierConfig};
 use crate::trans::dynamic_movement::{DynamicMovement, DynamicMovementConfig};
 use crate::trans::dynamic_shift::{DynamicShift, DynamicShiftConfig};
@@ -199,6 +201,13 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             }
             Some(k) if k == WaterBump::INFO.key => {
                 let (c, enabled) = WaterBumpConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == ColorMap::INFO.key => {
+                node(k, true, to_json(&ColorMapConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == Convolution::INFO.key => {
+                let (c, enabled) = ConvolutionConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Movement::INFO.key => {

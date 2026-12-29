@@ -34,12 +34,13 @@ use rvs_effects::render::{
 };
 use rvs_effects::trans::{
     blitter_feedback::BlitterFeedback, blur::Blur, brightness::Brightness, bump::Bump,
-    color_clip::ColorClip, color_modifier::ColorModifier, colorfade::Colorfade,
-    distance_modifier::DistanceModifier, dynamic_movement::DynamicMovement,
-    dynamic_shift::DynamicShift, fadeout::Fadeout, fast_brightness::FastBrightness, grain::Grain,
-    interferences::Interferences, interleave::Interleave, invert::Invert, mirror::Mirror,
-    mosaic::Mosaic, movement::Movement, roto_blitter::RotoBlitter, scatter::Scatter,
-    unique_tone::UniqueTone, water::Water, water_bump::WaterBump,
+    color_clip::ColorClip, color_map::ColorMap, color_modifier::ColorModifier,
+    colorfade::Colorfade, convolution::Convolution, distance_modifier::DistanceModifier,
+    dynamic_movement::DynamicMovement, dynamic_shift::DynamicShift, fadeout::Fadeout,
+    fast_brightness::FastBrightness, grain::Grain, interferences::Interferences,
+    interleave::Interleave, invert::Invert, mirror::Mirror, mosaic::Mosaic, movement::Movement,
+    roto_blitter::RotoBlitter, scatter::Scatter, unique_tone::UniqueTone, water::Water,
+    water_bump::WaterBump,
 };
 use rvs_preset::{NodeDoc, PresetDoc};
 
@@ -75,6 +76,8 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<Grain>();
     r.register::<Scatter>();
     r.register::<WaterBump>();
+    r.register::<ColorMap>();
+    r.register::<Convolution>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
