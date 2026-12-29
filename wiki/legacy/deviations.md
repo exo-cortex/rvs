@@ -41,6 +41,18 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
 
+## Plug-in effects (reference: vis_avs)
+
+APEs have no 2.81 source; rvs follows vis_avs (`wiki/effects/provenance.md`).
+Choices where vis_avs itself is ambiguous:
+
+| effect | vis_avs | rvs | why |
+|---|---|---|---|
+| Color Map | `main` bakes each gradient segment backwards (`blend_adjustable` weights swapped) | follows `dev`, where that is fixed | `dev` is the corrected code |
+| Color Map | SSSE3 path (runs) and C fallback differ: 50/50 rounding, average key, C multiply keeps only blue, C SUB2 doesn't write | SSSE3 path | that is what vis_avs shows |
+| Convolution | comments in the code generator name wrong instructions (two-pass "psubusw" is `paddusw`, bias adds are saturating) | the emitted bytes | the bytes are what runs |
+| Convolution | frames under 8×5 run the generated edge code out of bounds | left unchanged | no out-of-bounds access |
+
 ## The unused 4th byte of a pixel
 
 Pixels are `0x00RRGGBB`; the top byte is never displayed. Some original code
