@@ -1,7 +1,9 @@
 pub mod blur;
+pub mod dynamic_movement;
 pub mod fadeout;
 pub mod fast_brightness;
 pub mod invert;
 pub mod mirror;
+pub mod movement;
 pub mod unique_tone;
 pub mod water;

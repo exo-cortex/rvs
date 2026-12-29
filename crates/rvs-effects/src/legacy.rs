@@ -28,10 +28,12 @@ use crate::render::simple::{Simple, SimpleConfig};
 use crate::render::superscope::{Superscope, SuperscopeConfig};
 use crate::render::timescope::{Timescope, TimescopeConfig};
 use crate::trans::blur::{Blur, BlurConfig};
+use crate::trans::dynamic_movement::{DynamicMovement, DynamicMovementConfig};
 use crate::trans::fadeout::{Fadeout, FadeoutConfig};
 use crate::trans::fast_brightness::{FastBrightness, FastBrightnessConfig};
 use crate::trans::invert::{Invert, InvertConfig};
 use crate::trans::mirror::{Mirror, MirrorConfig};
+use crate::trans::movement::{Movement, MovementConfig};
 use crate::trans::unique_tone::{UniqueTone, UniqueToneConfig};
 use crate::trans::water::{Water, WaterConfig};
 
@@ -100,6 +102,15 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
                 let (c, enabled) = BassSpinConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
+            Some(k) if k == Movement::INFO.key => {
+                node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == DynamicMovement::INFO.key => node(
+                k,
+                true,
+                to_json(&DynamicMovementConfig::from_legacy(data)),
+                vec![],
+            ),
             Some(k) if k == Superscope::INFO.key => node(
                 k,
                 true,
