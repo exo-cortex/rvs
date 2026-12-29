@@ -187,3 +187,45 @@ pub fn color_tab5(colors: &[Rgb]) -> [Px; 64] {
 
 /// Legacy ints of the Dot Fountain / Dot Plane default colours ("reverse BGR").
 pub const DOT_COLORS: [i32; 5] = [0x1c_6b18, 0xff_0a23, 0x2a_1d74, 0x90_36d9, 0x6b_88ff];
+
+/// Replace / Additive / 50/50, from the legacy `blend` and `blendavg` flags
+/// (additive wins when both are set): Brightness, Interleave, …
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SimpleBlend {
+    #[default]
+    Replace,
+    Additive,
+    #[serde(rename = "50/50")]
+    FiftyFifty,
+}
+
+impl SimpleBlend {
+    pub fn from_flags(additive: bool, average: bool) -> Self {
+        if additive {
+            SimpleBlend::Additive
+        } else if average {
+            SimpleBlend::FiftyFifty
+        } else {
+            SimpleBlend::Replace
+        }
+    }
+
+    /// `BLEND(dst, c)` / `BLEND_AVG(dst, c)` / `c`.
+    pub fn apply(self, dst: Px, c: Px) -> Px {
+        match self {
+            SimpleBlend::Replace => c,
+            SimpleBlend::Additive => crate::blend::line_blend(BlendMode::Additive, dst, c),
+            SimpleBlend::FiftyFifty => crate::blend::avg(dst, c),
+        }
+    }
+}
+
+pub const SIMPLE_BLEND: rvs_core::params::ParamSpec = rvs_core::params::ParamSpec {
+    key: "blend_mode",
+    label: "Blend Mode",
+    help: None,
+    kind: rvs_core::params::ParamKind::Select {
+        options: &["Replace", "Additive", "50/50"],
+    },
+    group: None,
+};

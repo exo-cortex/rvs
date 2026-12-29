@@ -21,19 +21,27 @@ use crate::render::dot_fountain::{DotFountain, DotFountainConfig};
 use crate::render::dot_grid::{DotGrid, DotGridConfig};
 use crate::render::dot_plane::DotPlane;
 use crate::render::moving_particle::{MovingParticle, MovingParticleConfig};
+use crate::render::on_beat_clear::{OnBeatClear, OnBeatClearConfig};
 use crate::render::oscilloscope_star::{OscilloscopeStar, OscilloscopeStarConfig};
 use crate::render::ring::{Ring, RingConfig};
 use crate::render::rotating_stars::{RotatingStars, RotatingStarsConfig};
 use crate::render::simple::{Simple, SimpleConfig};
 use crate::render::superscope::{Superscope, SuperscopeConfig};
 use crate::render::timescope::{Timescope, TimescopeConfig};
+use crate::trans::blitter_feedback::{BlitterFeedback, BlitterFeedbackConfig};
 use crate::trans::blur::{Blur, BlurConfig};
+use crate::trans::brightness::{Brightness, BrightnessConfig};
+use crate::trans::color_clip::{ColorClip, ColorClipConfig};
+use crate::trans::colorfade::{Colorfade, ColorfadeConfig};
 use crate::trans::dynamic_movement::{DynamicMovement, DynamicMovementConfig};
 use crate::trans::fadeout::{Fadeout, FadeoutConfig};
 use crate::trans::fast_brightness::{FastBrightness, FastBrightnessConfig};
+use crate::trans::interleave::{Interleave, InterleaveConfig};
 use crate::trans::invert::{Invert, InvertConfig};
 use crate::trans::mirror::{Mirror, MirrorConfig};
+use crate::trans::mosaic::{Mosaic, MosaicConfig};
 use crate::trans::movement::{Movement, MovementConfig};
+use crate::trans::roto_blitter::{RotoBlitter, RotoBlitterConfig};
 use crate::trans::unique_tone::{UniqueTone, UniqueToneConfig};
 use crate::trans::water::{Water, WaterConfig};
 
@@ -102,6 +110,46 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
                 let (c, enabled) = BassSpinConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
+            Some(k) if k == Brightness::INFO.key => {
+                let (c, enabled) = BrightnessConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == ColorClip::INFO.key => node(
+                k,
+                true,
+                to_json(&ColorClipConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == Interleave::INFO.key => {
+                let (c, enabled) = InterleaveConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Colorfade::INFO.key => {
+                let (c, enabled) = ColorfadeConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Mosaic::INFO.key => {
+                let (c, enabled) = MosaicConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == OnBeatClear::INFO.key => node(
+                k,
+                true,
+                to_json(&OnBeatClearConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == BlitterFeedback::INFO.key => node(
+                k,
+                true,
+                to_json(&BlitterFeedbackConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == RotoBlitter::INFO.key => node(
+                k,
+                true,
+                to_json(&RotoBlitterConfig::from_legacy(data)),
+                vec![],
+            ),
             Some(k) if k == Movement::INFO.key => {
                 node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])
             }

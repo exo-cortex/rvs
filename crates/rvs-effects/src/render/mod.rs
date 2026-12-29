@@ -5,6 +5,7 @@ pub mod dot_fountain;
 pub mod dot_grid;
 pub mod dot_plane;
 pub mod moving_particle;
+pub mod on_beat_clear;
 pub mod oscilloscope_star;
 pub mod ring;
 pub mod rotating_stars;

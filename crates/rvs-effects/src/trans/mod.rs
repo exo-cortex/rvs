@@ -1,9 +1,16 @@
+pub mod blitter_feedback;
 pub mod blur;
+pub mod brightness;
+pub mod color_clip;
+pub mod colorfade;
 pub mod dynamic_movement;
 pub mod fadeout;
 pub mod fast_brightness;
+pub mod interleave;
 pub mod invert;
 pub mod mirror;
+pub mod mosaic;
 pub mod movement;
+pub mod roto_blitter;
 pub mod unique_tone;
 pub mod water;
