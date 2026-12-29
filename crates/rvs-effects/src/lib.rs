@@ -4,11 +4,12 @@
 //!
 //! ```text
 //! rvs-effects/src
-//! ├── render/   clear_screen ✓, superscope, simple, dot_plane, ring, text, picture, …
+//! ├── render/   clear_screen ✓, moving_particle ✓, simple ✓, superscope, dot_plane, ring, text, picture, …
 //! ├── trans/    blur ✓, fadeout ✓, fast_brightness ✓, invert ✓, mirror ✓, unique_tone ✓, water ✓, movement, water, color_map, …
 //! ├── misc/     buffer_save ✓, comment ✓, custom_bpm ✓, set_render_mode ✓, global_vars, …
 //! ├── meta/     effect_list ✓ (control; the engine runs the children)
-//! ├── blend.rs  whole-buffer blends as vis_avs computes them
+//! ├── blend.rs  blends as the original AVS computes them
+//! ├── draw.rs   lines (original linedraw.cpp)
 //! ├── codec.rs  reading legacy payloads
 //! └── legacy.rs legacy preset → PresetDoc
 //! ```
@@ -21,6 +22,7 @@
 
 pub mod blend;
 pub mod codec;
+pub mod draw;
 pub mod legacy;
 pub mod meta;
 pub mod misc;
