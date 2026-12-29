@@ -222,6 +222,7 @@ impl Effect for Superscope {
         name: "SuperScope",
         help: "Points and lines placed by EEL code.",
         legacy: Some(LegacyId::Builtin(36)),
+        reference: rvs_core::Reference::Original("r_sscope.cpp"),
         can_have_children: false,
     };
 

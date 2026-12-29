@@ -170,6 +170,7 @@ impl Effect for Ring {
         name: "Ring",
         help: "A circle that pulses with the audio.",
         legacy: Some(LegacyId::Builtin(14)),
+        reference: rvs_core::Reference::Original("r_oscring.cpp"),
         can_have_children: false,
     };
 

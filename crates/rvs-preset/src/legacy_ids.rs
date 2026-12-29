@@ -150,6 +150,18 @@ fn builtin(id: i32, how: Match) -> Option<KnownEffect> {
         .map(|&(_, key, name)| KnownEffect { key, name, how })
 }
 
+/// Every legacy effect rvs knows by name: built-ins (by index), then APEs
+/// (by id string), as `(id, key, name)`.
+pub fn known() -> impl Iterator<Item = (String, &'static str, &'static str)> {
+    let builtins = BUILTIN
+        .iter()
+        .map(|&(n, key, name)| (format!("builtin {n}"), key, name));
+    let apes = APE
+        .iter()
+        .map(|&(id, key, name)| (format!("APE `{}`", String::from_utf8_lossy(id)), key, name));
+    builtins.chain(apes)
+}
+
 /// Look up an effect id. `None` means unknown to vis_avs and to rvs.
 pub fn lookup(id: &LegacyEffectId) -> Option<KnownEffect> {
     match id {

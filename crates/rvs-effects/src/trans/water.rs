@@ -43,6 +43,7 @@ impl Effect for Water {
         name: "Water",
         help: "Ripples the frame like water.",
         legacy: Some(LegacyId::Builtin(20)),
+        reference: rvs_core::Reference::Original("r_water.cpp"),
         can_have_children: false,
     };
 

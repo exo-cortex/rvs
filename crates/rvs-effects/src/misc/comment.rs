@@ -43,6 +43,7 @@ impl Effect for Comment {
         name: "Comment",
         help: "A note for whoever opens the preset. Does nothing.",
         legacy: Some(LegacyId::Builtin(21)),
+        reference: rvs_core::Reference::Original("r_comment.cpp"),
         can_have_children: false,
     };
 

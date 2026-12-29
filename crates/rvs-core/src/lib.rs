@@ -26,7 +26,7 @@ pub mod types;
 
 pub use backend::{Backend, Cpu, CpuTarget, Pixels};
 pub use blend::BlendMode;
-pub use effect::{Config, Effect, EffectInfo, EffectKey, Group, LegacyId, Prepared};
+pub use effect::{Config, Effect, EffectInfo, EffectKey, Group, LegacyId, Prepared, Reference};
 pub use frame::{FrameCx, FrameTime, RenderState, SetupCx};
 pub use params::{ParamError, ParamKind, ParamPath, ParamSpec, ParamValue, Params};
 pub use pixel::{Image, Px, Rgb, Size};

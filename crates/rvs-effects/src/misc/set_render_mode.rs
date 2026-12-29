@@ -165,6 +165,7 @@ impl Effect for SetRenderMode {
         name: "Set Render Mode",
         help: "Blend mode and line width for the line-drawing effects after it.",
         legacy: Some(LegacyId::Builtin(40)),
+        reference: rvs_core::Reference::Original("r_linemode.cpp"),
         can_have_children: false,
     };
 

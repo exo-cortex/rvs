@@ -527,6 +527,7 @@ mod tests {
             name: "Fill",
             help: "",
             legacy: None,
+            reference: rvs_core::Reference::Rvs,
             can_have_children: false,
         };
         fn new(_: &FillConfig, _: &mut SetupCx<'_>) -> Self {
@@ -559,6 +560,7 @@ mod tests {
             name: "Probe",
             help: "",
             legacy: None,
+            reference: rvs_core::Reference::Rvs,
             can_have_children: false,
         };
         fn new(_: &NoConfig, _: &mut SetupCx<'_>) -> Self {

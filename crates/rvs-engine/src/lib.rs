@@ -16,7 +16,9 @@
 //! in-process users (tests, the windowed app).
 
 use rvs_core::frame::{FrameCx, SetupCx};
-use rvs_core::{Backend, Effect, ParamError, ParamPath, ParamValue, Params, Pixels, Prepared};
+use rvs_core::{
+    Backend, Effect, EffectInfo, ParamError, ParamPath, ParamValue, Params, Pixels, Prepared,
+};
 use rvs_preset::{NodeDoc, PresetDoc};
 use rvs_protocol::{Command, Envelope, Event, ProtocolError, Query, Reply, Revision};
 use std::collections::HashMap;
@@ -105,6 +107,7 @@ type Factory<B> = fn(
 /// `B`?" at load time — the all-or-nothing rule, enforced structurally.
 pub struct Registry<B: Backend> {
     factories: HashMap<&'static str, Factory<B>>,
+    infos: HashMap<&'static str, EffectInfo>,
 }
 
 impl<B: Backend> std::fmt::Debug for Registry<B> {
@@ -112,7 +115,7 @@ impl<B: Backend> std::fmt::Debug for Registry<B> {
         f.debug_struct("Registry")
             .field("backend", &B::NAME)
             .field("effects", &self.factories.len())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -120,6 +123,7 @@ impl<B: Backend> Default for Registry<B> {
     fn default() -> Self {
         Registry {
             factories: HashMap::new(),
+            infos: HashMap::new(),
         }
     }
 }
@@ -146,6 +150,12 @@ impl<B: Backend> Registry<B> {
             }))
         }
         self.factories.insert(E::INFO.key, make::<E, B>);
+        self.infos.insert(E::INFO.key, E::INFO);
+    }
+
+    /// Name, group, reference etc. of a registered effect.
+    pub fn info(&self, key: &str) -> Option<&EffectInfo> {
+        self.infos.get(key)
     }
 
     /// Effect keys in `doc` that this backend cannot run. Empty = supported.

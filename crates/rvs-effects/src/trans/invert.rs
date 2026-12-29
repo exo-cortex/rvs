@@ -34,6 +34,7 @@ impl Effect for Invert {
         name: "Invert",
         help: "Inverts the colours.",
         legacy: Some(LegacyId::Builtin(37)),
+        reference: rvs_core::Reference::Original("r_invert.cpp"),
         can_have_children: false,
     };
 

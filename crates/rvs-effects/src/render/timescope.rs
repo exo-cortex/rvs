@@ -124,6 +124,7 @@ impl Effect for Timescope {
         name: "Timescope",
         help: "A spectrogram drawn one column per frame.",
         legacy: Some(LegacyId::Builtin(39)),
+        reference: rvs_core::Reference::Original("r_timescope.cpp"),
         can_have_children: false,
     };
 

@@ -153,6 +153,7 @@ impl Effect for MovingParticle {
         name: "Moving Particle",
         help: "A dot that springs to a new random spot on every beat.",
         legacy: Some(LegacyId::Builtin(8)),
+        reference: rvs_core::Reference::Original("r_parts.cpp"),
         can_have_children: false,
     };
 

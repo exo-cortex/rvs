@@ -95,6 +95,7 @@ impl Effect for OscilloscopeStar {
         name: "Oscilloscope Star",
         help: "Five rotating waveform arms.",
         legacy: Some(LegacyId::Builtin(2)),
+        reference: rvs_core::Reference::Original("r_oscstar.cpp"),
         can_have_children: false,
     };
 

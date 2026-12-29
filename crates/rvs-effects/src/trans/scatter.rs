@@ -43,6 +43,7 @@ impl Effect for Scatter {
         name: "Scatter",
         help: "Scatters pixels randomly.",
         legacy: Some(LegacyId::Builtin(16)),
+        reference: rvs_core::Reference::Original("r_scat.cpp"),
         can_have_children: false,
     };
 

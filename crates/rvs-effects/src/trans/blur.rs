@@ -112,6 +112,7 @@ impl Effect for Blur {
         name: "Blur",
         help: "Blurs the frame (light, medium or heavy).",
         legacy: Some(LegacyId::Builtin(6)),
+        reference: rvs_core::Reference::Original("r_blur.cpp"),
         can_have_children: false,
     };
 

@@ -150,6 +150,7 @@ impl Effect for Mirror {
         name: "Mirror",
         help: "Mirrors one half of the frame onto the other.",
         legacy: Some(LegacyId::Builtin(26)),
+        reference: rvs_core::Reference::Original("r_mirror.cpp"),
         can_have_children: false,
     };
 

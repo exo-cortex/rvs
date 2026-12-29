@@ -116,6 +116,7 @@ impl Effect for ClearScreen {
         name: "Clear Screen",
         help: "Fills the frame with a colour.",
         legacy: Some(LegacyId::Builtin(25)),
+        reference: rvs_core::Reference::Original("r_clear.cpp"),
         can_have_children: false,
     };
 

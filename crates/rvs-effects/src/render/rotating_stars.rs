@@ -58,6 +58,7 @@ impl Effect for RotatingStars {
         name: "Rotating Stars",
         help: "Two stars circling the centre, sized by the spectrum.",
         legacy: Some(LegacyId::Builtin(13)),
+        reference: rvs_core::Reference::Original("r_rotstar.cpp"),
         can_have_children: false,
     };
 

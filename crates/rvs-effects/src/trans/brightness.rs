@@ -164,6 +164,7 @@ impl Effect for Brightness {
         name: "Brightness",
         help: "Per-channel brightness.",
         legacy: Some(LegacyId::Builtin(22)),
+        reference: rvs_core::Reference::Original("r_bright.cpp"),
         can_have_children: false,
     };
 

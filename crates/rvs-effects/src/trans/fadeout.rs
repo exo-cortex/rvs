@@ -95,6 +95,7 @@ impl Effect for Fadeout {
         name: "Fadeout",
         help: "Fades the whole frame toward a colour, a fixed amount per frame.",
         legacy: Some(LegacyId::Builtin(3)),
+        reference: rvs_core::Reference::Original("r_fadeout.cpp"),
         can_have_children: false,
     };
 

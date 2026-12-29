@@ -191,6 +191,7 @@ impl Effect for Simple {
         name: "Simple",
         help: "Oscilloscope or spectrum analyzer.",
         legacy: Some(LegacyId::Builtin(0)),
+        reference: rvs_core::Reference::Original("r_simple.cpp"),
         can_have_children: false,
     };
 

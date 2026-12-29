@@ -92,6 +92,7 @@ impl Effect for OnBeatClear {
         name: "On Beat Clear",
         help: "Clears the frame every n-th beat.",
         legacy: Some(LegacyId::Builtin(5)),
+        reference: rvs_core::Reference::Original("r_nfclr.cpp"),
         can_have_children: false,
     };
 

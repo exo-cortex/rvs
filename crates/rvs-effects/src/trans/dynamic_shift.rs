@@ -149,6 +149,7 @@ impl Effect for DynamicShift {
         name: "Dynamic Shift",
         help: "Shifts the image by code-controlled amounts.",
         legacy: Some(LegacyId::Builtin(42)),
+        reference: rvs_core::Reference::Original("r_shift.cpp"),
         can_have_children: false,
     };
 

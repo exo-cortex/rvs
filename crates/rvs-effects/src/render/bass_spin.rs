@@ -151,6 +151,7 @@ impl Effect for BassSpin {
         name: "Bass Spin",
         help: "Arms spinning with the bass.",
         legacy: Some(LegacyId::Builtin(7)),
+        reference: rvs_core::Reference::Original("r_bspin.cpp"),
         can_have_children: false,
     };
 

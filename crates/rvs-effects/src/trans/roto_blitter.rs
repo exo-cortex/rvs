@@ -151,6 +151,7 @@ impl Effect for RotoBlitter {
         name: "Roto Blitter",
         help: "Rotates and zooms the image.",
         legacy: Some(LegacyId::Builtin(9)),
+        reference: rvs_core::Reference::Original("r_rotblit.cpp"),
         can_have_children: false,
     };
 

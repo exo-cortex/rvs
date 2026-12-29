@@ -122,6 +122,7 @@ impl Effect for UniqueTone {
         name: "Unique Tone",
         help: "Recolours the frame in one tone, by brightness.",
         legacy: Some(LegacyId::Builtin(38)),
+        reference: rvs_core::Reference::Original("r_onetone.cpp"),
         can_have_children: false,
     };
 

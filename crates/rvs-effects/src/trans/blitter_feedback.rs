@@ -115,6 +115,7 @@ impl Effect for BlitterFeedback {
         name: "Blitter Feedback",
         help: "Zooms the image in or out.",
         legacy: Some(LegacyId::Builtin(4)),
+        reference: rvs_core::Reference::Original("r_blit.cpp"),
         can_have_children: false,
     };
 

@@ -119,6 +119,7 @@ impl Effect for CustomBpm {
         name: "Custom BPM",
         help: "Replaces the detected beat for the following effects.",
         legacy: Some(LegacyId::Builtin(33)),
+        reference: rvs_core::Reference::Original("r_bpm.cpp"),
         can_have_children: false,
     };
 

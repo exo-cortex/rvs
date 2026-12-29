@@ -70,6 +70,7 @@ impl Effect for FastBrightness {
         name: "Fast Brightness",
         help: "Doubles or halves the brightness.",
         legacy: Some(LegacyId::Builtin(44)),
+        reference: rvs_core::Reference::Original("r_fastbright.cpp"),
         can_have_children: false,
     };
 

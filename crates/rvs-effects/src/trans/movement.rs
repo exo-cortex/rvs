@@ -613,6 +613,7 @@ impl Effect for Movement {
         name: "Movement",
         help: "Moves pixels by a fixed map: presets or code.",
         legacy: Some(LegacyId::Builtin(15)),
+        reference: rvs_core::Reference::Original("r_trans.cpp"),
         can_have_children: false,
     };
 

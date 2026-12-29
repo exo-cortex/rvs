@@ -24,6 +24,19 @@ pub enum LegacyId {
 }
 
 /// Static metadata, one per effect type.
+/// What an effect's behaviour is ported from (`wiki/effects/provenance.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reference {
+    /// Original AVS 2.81 source (vis_avs' first commit, `avs/vis_avs/<file>`):
+    /// the pixel reference.
+    Original(&'static str),
+    /// A plug-in (APE) without 2.81 source: vis_avs' reimplementation
+    /// (`avs/vis_avs/<file>` on vis_avs `main`).
+    VisAvs(&'static str),
+    /// rvs' own effect (no legacy counterpart).
+    Rvs,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct EffectInfo {
     /// Stable key, `group/name` in kebab case: `"trans/dynamic-movement"`.
@@ -32,6 +45,7 @@ pub struct EffectInfo {
     pub name: &'static str,
     pub help: &'static str,
     pub legacy: Option<LegacyId>,
+    pub reference: Reference,
     pub can_have_children: bool,
 }
 

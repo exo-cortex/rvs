@@ -219,6 +219,7 @@ impl Effect for Bump {
         name: "Bump",
         help: "Lights the image as a height map.",
         legacy: Some(LegacyId::Builtin(29)),
+        reference: rvs_core::Reference::Original("r_bump.cpp"),
         can_have_children: false,
     };
 

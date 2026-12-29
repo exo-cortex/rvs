@@ -124,6 +124,7 @@ impl Effect for Colorfade {
         name: "Colorfade",
         help: "Shifts colours depending on which channel dominates.",
         legacy: Some(LegacyId::Builtin(11)),
+        reference: rvs_core::Reference::Original("r_colorfade.cpp"),
         can_have_children: false,
     };
 

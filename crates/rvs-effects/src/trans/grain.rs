@@ -88,6 +88,7 @@ impl Effect for Grain {
         name: "Grain",
         help: "Adds random grain.",
         legacy: Some(LegacyId::Builtin(24)),
+        reference: rvs_core::Reference::Original("r_grain.cpp"),
         can_have_children: false,
     };
 

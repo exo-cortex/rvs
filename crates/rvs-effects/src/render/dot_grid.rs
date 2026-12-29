@@ -137,6 +137,7 @@ impl Effect for DotGrid {
         name: "Dot Grid",
         help: "A moving grid of dots.",
         legacy: Some(LegacyId::Builtin(17)),
+        reference: rvs_core::Reference::Original("r_dotgrid.cpp"),
         can_have_children: false,
     };
 

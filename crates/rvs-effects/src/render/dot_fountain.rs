@@ -152,6 +152,7 @@ impl Effect for DotFountain {
         name: "Dot Fountain",
         help: "A rotating fountain of dots driven by the waveform.",
         legacy: Some(LegacyId::Builtin(19)),
+        reference: rvs_core::Reference::Original("r_dotfnt.cpp"),
         can_have_children: false,
     };
 

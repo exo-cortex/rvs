@@ -152,6 +152,7 @@ impl Effect for Interleave {
         name: "Interleave",
         help: "Covers alternate blocks of rows and columns with a colour.",
         legacy: Some(LegacyId::Builtin(23)),
+        reference: rvs_core::Reference::Original("r_interleave.cpp"),
         can_have_children: false,
     };
 

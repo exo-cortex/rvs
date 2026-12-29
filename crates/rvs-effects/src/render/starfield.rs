@@ -171,6 +171,7 @@ impl Effect for Starfield {
         name: "Starfield",
         help: "Stars flying toward the viewer.",
         legacy: Some(LegacyId::Builtin(27)),
+        reference: rvs_core::Reference::Original("r_stars.cpp"),
         can_have_children: false,
     };
 

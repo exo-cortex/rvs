@@ -294,6 +294,7 @@ impl Effect for EffectList {
         name: "Effect List",
         help: "Groups effects; renders them on its own buffer and blends the result.",
         legacy: Some(LegacyId::Builtin(-2)),
+        reference: rvs_core::Reference::Original("r_list.cpp"),
         can_have_children: true,
     };
 

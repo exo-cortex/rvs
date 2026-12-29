@@ -133,6 +133,7 @@ impl Effect for ColorModifier {
         name: "Color Modifier",
         help: "Maps each colour channel through code.",
         legacy: Some(LegacyId::Builtin(45)),
+        reference: rvs_core::Reference::Original("r_dcolormod.cpp"),
         can_have_children: false,
     };
 

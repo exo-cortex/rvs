@@ -166,6 +166,7 @@ impl Effect for Interferences {
         name: "Interferences",
         help: "Overlays shifted copies of the image.",
         legacy: Some(LegacyId::Builtin(41)),
+        reference: rvs_core::Reference::Original("r_interf.cpp"),
         can_have_children: false,
     };
 

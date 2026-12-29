@@ -228,6 +228,7 @@ impl Effect for DistanceModifier {
         name: "Dynamic Distance Modifier",
         help: "Zooms each ring around the centre by code.",
         legacy: Some(LegacyId::Builtin(35)),
+        reference: rvs_core::Reference::Original("r_ddm.cpp"),
         can_have_children: false,
     };
 

@@ -266,6 +266,7 @@ impl Effect for WaterBump {
         name: "Water Bump",
         help: "Water ripples; beats drop blobs.",
         legacy: Some(LegacyId::Builtin(31)),
+        reference: rvs_core::Reference::Original("r_waterbump.cpp"),
         can_have_children: false,
     };
 

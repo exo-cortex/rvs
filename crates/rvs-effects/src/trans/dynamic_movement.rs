@@ -219,6 +219,7 @@ impl Effect for DynamicMovement {
         name: "Dynamic Movement",
         help: "Moves the image along a grid computed by EEL code.",
         legacy: Some(LegacyId::Builtin(43)),
+        reference: rvs_core::Reference::Original("r_dmove.cpp"),
         can_have_children: false,
     };
 

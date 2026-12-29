@@ -119,6 +119,7 @@ impl Effect for ColorClip {
         name: "Color Clip",
         help: "Replaces colours below, above or near a colour.",
         legacy: Some(LegacyId::Builtin(12)),
+        reference: rvs_core::Reference::Original("r_contrast.cpp"),
         can_have_children: false,
     };
 

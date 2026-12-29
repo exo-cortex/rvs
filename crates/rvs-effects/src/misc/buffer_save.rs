@@ -233,6 +233,7 @@ impl Effect for BufferSave {
         name: "Buffer Save",
         help: "Saves the frame into a global buffer or restores it from one.",
         legacy: Some(LegacyId::Builtin(18)),
+        reference: rvs_core::Reference::Original("r_stack.cpp"),
         can_have_children: false,
     };
 

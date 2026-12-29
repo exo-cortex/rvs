@@ -118,6 +118,7 @@ impl Effect for Mosaic {
         name: "Mosaic",
         help: "Pixelates the image.",
         legacy: Some(LegacyId::Builtin(30)),
+        reference: rvs_core::Reference::Original("r_mosaic.cpp"),
         can_have_children: false,
     };
 

@@ -35,6 +35,7 @@ impl Effect for DotPlane {
         name: "Dot Plane",
         help: "A rotating plane of dots, the spectrum flowing across it.",
         legacy: Some(LegacyId::Builtin(1)),
+        reference: rvs_core::Reference::Original("r_dotpln.cpp"),
         can_have_children: false,
     };
 
