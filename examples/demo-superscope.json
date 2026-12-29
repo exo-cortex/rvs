@@ -1,0 +1,11 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    { "effect": "misc/set-render-mode", "config": { "blend": "Additive", "adjustable_blend": 128, "line_size": 2 } },
+    { "effect": "render/superscope", "config": { "draw_mode": "Lines", "colors": ["#40a0ff", "#ff60c0"] } },
+    { "effect": "render/superscope", "config": {
+        "init": "n=300", "frame": "t=t+0.03", "beat": "",
+        "point": "x=(i*2-1)*0.9; y=v*0.4+sin(i*12+t)*0.2; red=i; green=0.6; blue=1-i",
+        "source": "Waveform", "draw_mode": "Lines" } }
+  ]
+}
