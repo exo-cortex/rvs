@@ -31,6 +31,12 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Colorfade | shifted channel looked up in `clip[]`, which covers −40..295; larger fader values read outside it | clamped to 0..255 for any value | out-of-bounds read | read neighbouring memory |
 | Mosaic | quality 0 or beat duration 0: division by zero | quality ≤ 0 does nothing, duration counts as ≥ 1 | no crashes | — |
 | Blitter Feedback | zoom-in with odd width and blend: the running output pointer starts at −1 (writes before the buffer) | writes outside the buffer are skipped | no out-of-bounds writes | — |
+| Bump | depth buffer missing: returns before running the code; light at `x = w` or `y = h` writes past the frame | code still runs (frame unchanged); the light pixel is skipped there | control step can't see buffers; no out-of-bounds writes | skip the code |
+| Interferences | `alpha` swinging outside 0..255 indexes outside `g_blendtable` | clamped | out-of-bounds read | — |
+| Grain, Scatter | per-pixel random numbers from the process-wide `rand()` | the pixel stage has its own generator (same table walk for Grain) | random sequence doesn't matter (Lukas); the pixel stage can't share the frame's generator | shared `rand()` order |
+| Scatter | frames under 8 rows: writes past the buffer | left unchanged | no out-of-bounds writes | — |
+| Water Bump | random drop with radius too big for the frame: `rand() % m` with `m ≤ 0` (crash / negative); drop positions other than 0..2 use uninitialised x/y | no drop; other positions mean centre | no crashes or garbage | — |
+| Color Modifier | the level table is only rebuilt when "recompute" is on (also after code edits) | edits rebuild the table once | editing should show the change | keep the stale table |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
