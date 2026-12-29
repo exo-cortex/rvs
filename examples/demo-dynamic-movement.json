@@ -1,0 +1,11 @@
+{
+  "clear_every_frame": false,
+  "nodes": [
+    { "effect": "render/superscope", "config": { "draw_mode": "Lines", "colors": ["#ff8040", "#40c0ff", "#80ff60"] } },
+    { "effect": "trans/dynamic-movement", "config": {
+        "init": "", "frame": "t=t+0.02", "beat": "",
+        "point": "d=d*0.96; r=r+0.03*sin(t)",
+        "subpixel": true, "rectangular": false, "grid_width": 16, "grid_height": 16,
+        "blend": false, "wrap": false, "source_buffer": 0, "no_movement": false } }
+  ]
+}

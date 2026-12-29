@@ -33,7 +33,8 @@ use rvs_effects::render::{
     timescope::Timescope,
 };
 use rvs_effects::trans::{
-    blur::Blur, fadeout::Fadeout, fast_brightness::FastBrightness, invert::Invert, mirror::Mirror,
+    blur::Blur, dynamic_movement::DynamicMovement, fadeout::Fadeout,
+    fast_brightness::FastBrightness, invert::Invert, mirror::Mirror, movement::Movement,
     unique_tone::UniqueTone, water::Water,
 };
 use rvs_preset::{NodeDoc, PresetDoc};
@@ -51,6 +52,8 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<MovingParticle>();
     r.register::<Simple>();
     r.register::<Superscope>();
+    r.register::<DynamicMovement>();
+    r.register::<Movement>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
