@@ -1,0 +1,9 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    { "effect": "render/simple", "config": { "kind": "Solid Analyzer", "channel": "Left", "position": "Bottom", "colors": ["#2050c0", "#c03080"] } },
+    { "effect": "misc/set-render-mode", "config": { "blend": "Additive", "adjustable_blend": 128, "line_size": 2 } },
+    { "effect": "render/simple", "config": { "kind": "Line Scope", "channel": "Center", "position": "Center", "colors": ["#40ff80", "#ffd040"] } },
+    { "effect": "render/moving-particle", "config": { "color": "#ff8040", "distance": 24, "size": 10, "on_beat_size_change": true, "on_beat_size": 28, "blend_mode": "Additive" } }
+  ]
+}

@@ -26,7 +26,9 @@ use rvs_effects::misc::{
     buffer_save::BufferSave, comment::Comment, custom_bpm::CustomBpm,
     set_render_mode::SetRenderMode,
 };
-use rvs_effects::render::clear_screen::ClearScreen;
+use rvs_effects::render::{
+    clear_screen::ClearScreen, moving_particle::MovingParticle, simple::Simple,
+};
 use rvs_effects::trans::{
     blur::Blur, fadeout::Fadeout, fast_brightness::FastBrightness, invert::Invert, mirror::Mirror,
     unique_tone::UniqueTone, water::Water,
@@ -43,6 +45,8 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<CustomBpm>();
     r.register::<SetRenderMode>();
     r.register::<ClearScreen>();
+    r.register::<MovingParticle>();
+    r.register::<Simple>();
     r.register::<Blur>();
     r.register::<Fadeout>();
     r.register::<Invert>();
