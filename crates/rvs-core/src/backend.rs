@@ -87,6 +87,14 @@ impl<'a> CpuTarget<'a> {
         (self.front, self.buffers)
     }
 
+    /// Front, back and the global buffers at once (Dynamic Movement reads a
+    /// buffer, blends with the front and writes the back).
+    pub fn front_back_buffers(
+        &mut self,
+    ) -> (&mut [Px], &mut [Px], &[Option<Image>; GLOBAL_BUFFERS]) {
+        (self.front, self.back, self.buffers)
+    }
+
     /// Front buffer and the global buffers, both writable (Buffer Save).
     pub fn front_and_buffers_mut(&mut self) -> (&mut [Px], &mut [Option<Image>; GLOBAL_BUFFERS]) {
         (self.front, self.buffers)

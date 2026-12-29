@@ -56,7 +56,7 @@ fn add(a: Px, b: Px) -> Px {
 }
 
 /// `BLEND_AVG`: halves added, the low bit of each byte dropped.
-fn avg(a: Px, b: Px) -> Px {
+pub(crate) fn avg(a: Px, b: Px) -> Px {
     Px(((a.0 >> 1) & 0x7f7f_7f7f) + ((b.0 >> 1) & 0x7f7f_7f7f))
 }
 
@@ -66,7 +66,7 @@ fn sub(a: Px, b: Px) -> Px {
 }
 
 /// `BLEND_MAX` / `BLEND_MIN`: colour bytes only, top byte 0.
-fn max(a: Px, b: Px) -> Px {
+pub(crate) fn max(a: Px, b: Px) -> Px {
     bytes(a, b, 3, u32::max)
 }
 
@@ -80,9 +80,33 @@ fn mul_mmx(a: Px, b: Px) -> Px {
 }
 
 /// MMX adjustable blend (`mmx_adjblend_block`, `BLEND_ADJ`): `v` weights `a`.
-fn adj_mmx(a: Px, b: Px, v: u32) -> Px {
+pub(crate) fn adj_mmx(a: Px, b: Px, v: u32) -> Px {
     let v = v.min(255);
     bytes(a, b, 4, |x, y| (x * v + y * (255 - v)) >> 8)
+}
+
+/// MMX `BLEND4` (`r_defs.h:328`): bilinear sample with 8-bit weights `fx`,
+/// `fy` from `src[i]`, `src[i+1]`, `src[i+w]`, `src[i+w+1]`. Unlike the C
+/// fallback (one table weight per corner), MMX blends the two rows first,
+/// then those, each with `>> 8` and weights `255 − f` / `f` (so even
+/// `f = 0` darkens slightly: `mmx_blend4_revn` is 0xff, not 0x100).
+pub(crate) fn blend4_mmx(src: &[Px], i: usize, w: usize, fx: u32, fy: u32) -> Px {
+    let get = |k: usize| src.get(k).map_or(0, |p| p.0);
+    let (p0, p1, p2, p3) = (get(i), get(i + 1), get(i + w), get(i + w + 1));
+    let mut out = 0;
+    for s in [0, 8, 16, 24] {
+        let c = |p: u32| (p >> s) & 0xff;
+        let r0 = (c(p0) * (255 - fx) + c(p1) * fx) >> 8;
+        let r1 = (c(p2) * (255 - fx) + c(p3) * fx) >> 8;
+        out |= (((r0 * (255 - fy) + r1 * fy) >> 8) & 0xff) << s;
+    }
+    Px(out)
+}
+
+/// MMX `BLEND4_16` (`r_defs.h:412`): [`blend4_mmx`] at 16.16 `xp`, `yp`.
+pub(crate) fn blend4_16_mmx(src: &[Px], i: usize, w: usize, xp: i32, yp: i32) -> Px {
+    let f = |v: i32| ((v >> 8) & 0xff).cast_unsigned();
+    blend4_mmx(src, i, w, f(xp), f(yp))
 }
 
 /// `dst = mode(src, dst)` over whole buffers: the Effect List's input and
