@@ -60,7 +60,7 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Dynamic Movement | `trans/dynamic-movement` | builtin 43 | original `r_dmove.cpp` |
 | Fast Brightness | `trans/fast-brightness` | builtin 44 | original `r_fastbright.cpp` |
 | Color Modifier | `trans/color-modifier` | builtin 45 | original `r_dcolormod.cpp` |
-| Texer II | `render/texer-ii` | APE `Acko.net: Texer II` | — |
+| Texer II | `render/texer-ii` | APE `Acko.net: Texer II` | vis_avs `e_texer2.cpp` |
 | Channel Shift | `trans/channel-shift` | APE `Channel Shift` | — |
 | Color Map | `trans/color-map` | APE `Color Map` | vis_avs `e_colormap.cpp` |
 | Color Reduction | `trans/color-reduction` | APE `Color Reduction` | — |
@@ -78,4 +78,4 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | — |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | — |
 
-44 of 64 ported.
+45 of 64 ported.

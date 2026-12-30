@@ -51,6 +51,8 @@ Choices where vis_avs itself is ambiguous:
 | Color Map | `main` bakes each gradient segment backwards (`blend_adjustable` weights swapped) | follows `dev`, where that is fixed | `dev` is the corrected code |
 | Color Map | SSSE3 path (runs) and C fallback differ: 50/50 rounding, average key, C multiply keeps only blue, C SUB2 doesn't write | SSSE3 path | that is what vis_avs shows |
 | Convolution | comments in the code generator name wrong instructions (two-pass "psubusw" is `paddusw`, bias adds are saturating) | the emitted bytes | the bytes are what runs |
+| Texer II | non-scaling Adjustable multiplies by `mm6`, which that code path never sets (leftover register) | uses the alpha the comment names (`mm2`) | reading an unset register is a bug | — |
+| Texer II | the built-in sprite (21×21 blurred circle from the APE) when no image is set; missing image files fall back to it | rvs' built-in texture `assets/textures/dot-soft-21.bmp` (generated soft dot, same size) | assets plan (Lukas, 2026-12-30): one texture for now, a generated vocabulary later | the APE's sprite |
 | Convolution | frames under 8×5 run the generated edge code out of bounds | left unchanged | no out-of-bounds access |
 
 ## The unused 4th byte of a pixel
