@@ -55,7 +55,8 @@ impl Resources for Assets {
         let rel: PathBuf = name.split(['\\', '/']).filter(|s| !s.is_empty()).collect();
         if let Some(dir) = &self.preset_dir
             && !name.is_empty()
-            && let Ok(bytes) = std::fs::read(dir.join(&rel))
+            && let Some(path) = find_case_insensitive(dir, &rel)
+            && let Ok(bytes) = std::fs::read(path)
             && let Ok(img) = decode(&bytes)
         {
             return Ok(img);
@@ -66,6 +67,25 @@ impl Resources for Assets {
     fn font(&self, _name: &str) -> Result<Arc<[u8]>, ResourceError> {
         Ok(Arc::clone(&self.font))
     }
+}
+
+/// `dir/rel`, matching each path component case-insensitively when the
+/// exact name doesn't exist (presets come from Windows).
+fn find_case_insensitive(dir: &Path, rel: &Path) -> Option<PathBuf> {
+    let exact = dir.join(rel);
+    if exact.exists() {
+        return Some(exact);
+    }
+    let mut cur = dir.to_path_buf();
+    for part in rel.components() {
+        let want = part.as_os_str().to_string_lossy().to_lowercase();
+        let entry = std::fs::read_dir(&cur)
+            .ok()?
+            .flatten()
+            .find(|e| e.file_name().to_string_lossy().to_lowercase() == want)?;
+        cur = entry.path();
+    }
+    Some(cur)
 }
 
 /// BMP or PNG by signature.

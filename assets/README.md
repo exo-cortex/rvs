@@ -13,7 +13,7 @@ assets/
 ```
 
 For now (2026-12-30): an image a preset names is looked up next to the
-preset (BMP or PNG); if it isn't there, `dot-soft-21.bmp` is used. Every font
+preset (BMP or PNG; file names match case-insensitively, as on Windows); if it isn't there, `dot-soft-21.bmp` is used. Every font
 name maps to Liberation Sans.
 
 Later (Lukas): a few bundled fonts with fallback lists in presets (like code
