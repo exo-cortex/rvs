@@ -5,7 +5,12 @@
 //! rvs [preset.avs | preset.json] [--bpm 120]
 //!     drop a preset file on the window to load it
 //!     Space: pause   R: reload   1/2/4: render at full, half, quarter resolution
+//!     P: show/hide the playlist
 //! ```
+//!
+//! The playlist is filled remotely (`rvs-ctl`, the MCP server `rvs-mcp`)
+//! through a Unix socket (`rvs_remote::socket_path`): an assistant adds
+//! presets with a note on what to look at; click an entry to play it.
 //!
 //! Audio is the synthetic test signal (`rvs-audio`) until capture exists.
 //! Effects that aren't ported yet run as no-ops; the top bar counts them.
@@ -18,6 +23,7 @@ use rvs_audio::TestSignal;
 use rvs_core::Size;
 use rvs_engine::cpu::CpuPlayer;
 use rvs_preset::PresetDoc;
+use rvs_remote::{Item, Pending, Reply, Request};
 
 fn load_doc(path: &Path) -> Result<PresetDoc, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
@@ -47,6 +53,12 @@ struct Viewer {
     fps: f64,
     beat_flash: f32,
     texture: Option<egui::TextureHandle>,
+    remote: Option<std::sync::mpsc::Receiver<Pending>>,
+    remote_status: String,
+    playlist: Vec<Item>,
+    /// Playing entry of the playlist (None when loaded otherwise).
+    current: Option<usize>,
+    show_playlist: bool,
 }
 
 impl Viewer {
@@ -65,7 +77,19 @@ impl Viewer {
             fps: 0.0,
             beat_flash: 0.0,
             texture: None,
+            remote: None,
+            remote_status: String::new(),
+            playlist: Vec::new(),
+            current: None,
+            show_playlist: true,
         };
+        match rvs_remote::listen() {
+            Ok(rx) => {
+                v.remote = Some(rx);
+                v.remote_status = format!("listening on {}", rvs_remote::socket_path().display());
+            }
+            Err(e) => v.remote_status = e,
+        }
         if let Some(p) = path {
             v.load(p);
         }
@@ -95,6 +119,117 @@ impl Viewer {
             Err(e) => self.error = Some(format!("{}: {e}", path.display())),
         }
         self.path = Some(path);
+    }
+
+    fn play(&mut self, index: usize) -> Result<(), String> {
+        let item = self
+            .playlist
+            .get(index)
+            .ok_or_else(|| format!("no entry {index}"))?;
+        let path = PathBuf::from(&item.path);
+        self.load(path);
+        self.current = Some(index);
+        self.error.clone().map_or(Ok(()), Err)
+    }
+
+    fn reply(&self, ok: bool, message: impl Into<String>) -> Reply {
+        Reply {
+            ok,
+            message: message.into(),
+            items: self.playlist.clone(),
+            current: self.current,
+            playing: self.path.as_ref().map(|p| p.display().to_string()),
+            missing: self.missing.clone(),
+            fps: Some(self.fps),
+        }
+    }
+
+    fn handle(&mut self, request: Request) -> Reply {
+        match request {
+            Request::Add { path, note, play } => {
+                if !Path::new(&path).is_file() {
+                    return self.reply(false, format!("not a file: {path}"));
+                }
+                let added = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs());
+                self.playlist.push(Item { path, note, added });
+                self.show_playlist = true;
+                let index = self.playlist.len() - 1;
+                if play {
+                    match self.play(index) {
+                        Ok(()) => self.reply(true, format!("added and playing entry {index}")),
+                        Err(e) => self.reply(false, e),
+                    }
+                } else {
+                    self.reply(true, format!("added entry {index}"))
+                }
+            }
+            Request::List | Request::Status => self.reply(true, ""),
+            Request::Play { index } => match self.play(index) {
+                Ok(()) => self.reply(true, format!("playing entry {index}")),
+                Err(e) => self.reply(false, e),
+            },
+            Request::Remove { index } => {
+                if index >= self.playlist.len() {
+                    return self.reply(false, format!("no entry {index}"));
+                }
+                self.playlist.remove(index);
+                self.current = match self.current {
+                    Some(c) if c == index => None,
+                    Some(c) if c > index => Some(c - 1),
+                    c => c,
+                };
+                self.reply(true, format!("removed entry {index}"))
+            }
+            Request::Clear => {
+                self.playlist.clear();
+                self.current = None;
+                self.reply(true, "cleared")
+            }
+        }
+    }
+
+    fn playlist_panel(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.strong(format!("Playlist ({})", self.playlist.len()));
+            if !self.playlist.is_empty() && ui.small_button("clear").clicked() {
+                self.playlist.clear();
+                self.current = None;
+            }
+        });
+        ui.small(&self.remote_status);
+        ui.separator();
+        let mut play = None;
+        let mut remove = None;
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            for (i, item) in self.playlist.iter().enumerate() {
+                let name = Path::new(&item.path)
+                    .file_name()
+                    .map_or_else(|| item.path.clone(), |n| n.to_string_lossy().into_owned());
+                ui.horizontal(|ui| {
+                    let label = ui
+                        .selectable_label(self.current == Some(i), format!("{i}. {name}"))
+                        .on_hover_text(&item.path);
+                    if label.clicked() {
+                        play = Some(i);
+                    }
+                    if ui.small_button("×").on_hover_text("remove").clicked() {
+                        remove = Some(i);
+                    }
+                });
+                if let Some(note) = &item.note {
+                    ui.add(egui::Label::new(egui::RichText::new(note).small().weak()).wrap());
+                }
+                ui.add_space(4.0);
+            }
+        });
+        if let Some(i) = play {
+            let _ = self.play(i);
+        }
+        if let Some(i) = remove {
+            let _ = self.handle(Request::Remove { index: i });
+        }
     }
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
@@ -174,7 +309,26 @@ impl eframe::App for Viewer {
             }
         }
 
+        let pending: Vec<Pending> = self
+            .remote
+            .as_ref()
+            .map(|rx| rx.try_iter().collect())
+            .unwrap_or_default();
+        for p in pending {
+            let reply = self.handle(p.request);
+            let _ = p.reply.send(reply);
+        }
+        if ctx.input(|i| i.key_pressed(egui::Key::P)) {
+            self.show_playlist = !self.show_playlist;
+        }
+
         egui::Panel::top("bar").show(ui, |ui| self.top_bar(ui));
+        if self.show_playlist {
+            egui::Panel::right("playlist")
+                .resizable(true)
+                .default_size(260.0)
+                .show(ui, |ui| self.playlist_panel(ui));
+        }
 
         let rect = ui.available_rect_before_wrap();
         let now = Instant::now();

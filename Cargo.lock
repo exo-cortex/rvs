@@ -3177,6 +3177,7 @@ dependencies = [
  "rvs-effects",
  "rvs-engine",
  "rvs-preset",
+ "rvs-remote",
  "serde_json",
 ]
 

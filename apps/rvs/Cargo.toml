@@ -13,6 +13,7 @@ rvs-preset.workspace = true
 rvs-effects.workspace = true
 rvs-engine = { path = "../../crates/rvs-engine" }
 rvs-audio = { path = "../../crates/rvs-audio" }
+rvs-remote = { path = "../rvs-remote" }
 eframe.workspace = true
 serde_json.workspace = true
 
