@@ -56,6 +56,8 @@ Choices where vis_avs itself is ambiguous:
 | Texer II | non-scaling Adjustable multiplies by `mm6`, which that code path never sets (leftover register) | uses the alpha the comment names (`mm2`) | reading an unset register is a bug | — |
 | Texer II | the built-in sprite (21×21 blurred circle from the APE) when no image is set; missing image files fall back to it | rvs' built-in texture `assets/textures/dot-soft-21.bmp` (generated soft dot, same size) | assets plan (Lukas, 2026-12-30): one texture for now, a generated vocabulary later | the APE's sprite |
 | Channel Shift | "on-beat random" writes the new order into its own setting | runtime state; the setting stays | configs don't change behind the user's back | — |
+| Video Delay | after loading, the delay stays at the constructor's 10 frames until it is edited (the loaded value only applies through the edit callback) | the saved delay applies from the start | looks like a vis_avs bug | 10 frames until edited |
+| Add Borders | sizes above 50 % write outside the frame | border clamped to the frame | no out-of-bounds writes | — |
 | Convolution | frames under 8×5 run the generated edge code out of bounds | left unchanged | no out-of-bounds access |
 
 ## The unused 4th byte of a pixel

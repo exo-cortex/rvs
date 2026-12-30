@@ -63,19 +63,19 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Texer II | `render/texer-ii` | APE `Acko.net: Texer II` | vis_avs `e_texer2.cpp` |
 | Channel Shift | `trans/channel-shift` | APE `Channel Shift` | vis_avs `e_channelshift.cpp` |
 | Color Map | `trans/color-map` | APE `Color Map` | vis_avs `e_colormap.cpp` |
-| Color Reduction | `trans/color-reduction` | APE `Color Reduction` | — |
+| Color Reduction | `trans/color-reduction` | APE `Color Reduction` | vis_avs `e_colorreduction.cpp` |
 | Convolution Filter | `trans/convolution` | APE `Holden03: Convolution Filter` | vis_avs `e_convolution.cpp` |
-| Video Delay | `trans/video-delay` | APE `Holden04: Video Delay` | — |
+| Video Delay | `trans/video-delay` | APE `Holden04: Video Delay` | vis_avs `e_videodelay.cpp` |
 | Multi Delay | `trans/multi-delay` | APE `Holden05: Multi Delay` | — |
 | Global Variables | `misc/global-variables` | APE `Jheriko: Global` | — |
 | Multi Filter | `trans/multi-filter` | APE `Jheriko : MULTIFILTER` | — |
 | AVS Trans Automation | `misc/avs-trans` | APE `Misc: AVSTrans Automation` | — |
-| Multiplier | `trans/multiplier` | APE `Multiplier` | — |
+| Multiplier | `trans/multiplier` | APE `Multiplier` | vis_avs `e_multiplier.cpp` |
 | Picture II | `render/picture-ii` | APE `Picture II` | — |
 | Triangle | `render/triangle` | APE `Render: Triangle` | — |
 | Texer | `trans/texer` | APE `Texer` | — |
 | Normalise | `trans/normalise` | APE `Trans: Normalise` | — |
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | — |
-| Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | — |
+| Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | vis_avs `e_addborders.cpp` |
 
-47 of 64 ported.
+51 of 64 ported.
