@@ -17,6 +17,7 @@ members = [
     "apps/rvs-headless",
     "apps/rvs-remote",
     "apps/rvs-mcp",
+    "apps/rvs-tui",
     "tools/preset-stats",
 ]
 
@@ -44,6 +45,7 @@ thiserror = "2"
 eframe = "0.38"                    # windowed app (apps/rvs)
 png = "0.18"                        # PNG output (rvs-headless)
 ab_glyph = "0.2"                    # Text: glyph rasterising (also used by egui)
+ratatui = "0.29"                    # terminal UI (apps/rvs-tui; crossterm via ratatui::crossterm)
 libm = "0.2"                       # EEL maths: identical results on every OS (decisions/0003, wiki/legacy/eel.md)
 
 # dev / test

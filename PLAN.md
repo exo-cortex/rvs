@@ -66,6 +66,7 @@ Next, in suggested order:
 |---|---|---|
 | 1 | by `tree-smoke` ranking: original-source effects first (Bump, Roto Blitter, Blitter Feedback, Brightness, Interleave, Colorfade, Starfield, Channel Shift, Mosaic, Interferences, Color Clip, On Beat Clear, Color Modifier, Dynamic Shift); then APEs (Color Map, Convolution, Triangle, Texer II: vis_avs only reference) and resources (Text, Texer II) | each unblocks 30–300 presets |
 | 2 | viewer remote control ✅ (playlist: `rvs-ctl`, MCP server `rvs-mcp`, socket `~/.mcp_sockets/rvs.sock` (`$RVS_SOCKET` overrides); next: screenshot, set param) | Claude can show Lukas presets with notes |
+| 2b | alpha TUI editor ✅ (`rvs-tui`; crates `rvs-tree-nav`, `rvs-theme`, `rvs-editor`; plan `wiki/modern/tui-editor.md`); next: add/remove effects, undo, inline code editing | edit presets with live rendering |
 | 3 | Color Map (47 % of presets), Convolution (37.5 %) | most common effects without EEL |
 | 4 | golden frames: render presets with the original AVS DLL (Windows/Wine harness), compare pixel by pixel | turns "ported from the source" into "verified"; done before by Lukas' friend |
 | — | EEL decisions (section below) | unblocks SuperScope, Dynamic Movement, Movement |

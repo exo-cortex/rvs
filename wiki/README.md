@@ -23,7 +23,8 @@ wiki/
 ├── fusion/
 │   └── effect-merging.md         which effects are "the same effect with other parameters"
 ├── modern/
-│   └── non-legacy-effects.md     faster/merged effects for a future non-legacy effect set
+│   ├── non-legacy-effects.md     faster/merged effects for a future non-legacy effect set
+│   └── tui-editor.md             alpha terminal editor: crates, tree navigation, themes
 ├── legacy/
 │   ├── old-editor-ui.md          the Win32 AVS editor, dialog by dialog
 │   ├── deviations.md             every way rvs differs from the original AVS (input for a legacy mode)

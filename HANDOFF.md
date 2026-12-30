@@ -9,7 +9,7 @@
 ```text
 corpus (11 157 unique presets)
 ├── 10 751 render completely (96 %)        tools: tree-smoke ranks the gaps
-├── 60 of 64 known legacy effects ported   table: wiki/effects/provenance.md
+├── 61 of 64 known legacy effects ported   table: wiki/effects/provenance.md
 └── left
     ├── 344 presets  unknown APEs (nobody has their code)
     ├──  37          Video (needs video decoding)
@@ -73,6 +73,15 @@ the MCP server runs outside the sandbox. Next ideas: screenshot tool,
 questions 1–9 (semicolons inside parentheses, where translation lives,
 CRLF, `#include`, legacy vs modern quirks, macros in a new language,
 logging, Global Variables' `.gvm` file I/O). Also PLAN.md "EEL" section.
+
+## Alpha TUI editor (2026-12-30)
+
+`rvs-tui preset` navigates a preset as a tree; every edit goes to the
+viewer (`Request::Live`). Crates: `rvs-tree-nav` (generic navigation +
+layout), `rvs-theme` (roles -> palette, JSON), `rvs-editor` (doc -> tree,
+edits), `apps/rvs-tui` (ratatui). `rvs-tui p --dump 100x30 --keys "Down Right"`
+prints a frame as text (for checking without a terminal). Plan, key table,
+"later" list: `wiki/modern/tui-editor.md`.
 
 ## Next options
 

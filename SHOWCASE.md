@@ -6,7 +6,7 @@ presets on the CPU, with the original 2.81 arithmetic.
 ```text
 preset corpus (11 157 unique presets)
 ├── 10 751 render completely (96 %)
-├── 60 of 64 legacy effects ported (incl. SuperScope, Dynamic Movement, Texer II, AVS Trans)
+├── 61 of 64 legacy effects ported (incl. SuperScope, Dynamic Movement, Texer II, AVS Trans)
 └── missing: unknown APEs, Video, Multi Delay, SVP; the Effect List's own EEL code
 ```
 
@@ -18,7 +18,7 @@ Rust ≥ 1.90 (edition 2024). On Linux the viewer needs Wayland or X11.
 
 ```sh
 git clone git@github.com:exo-cortex/rvs.git && cd rvs
-cargo build --release -p rvs -p rvs-headless -p rvs-remote -p rvs-mcp
+cargo build --release -p rvs -p rvs-headless -p rvs-remote -p rvs-mcp -p rvs-tui
 ```
 
 ## 1. The viewer
@@ -88,6 +88,39 @@ click an entry to play it. The tools are `playlist_add(path, note, play)`,
 > If Claude Code runs in a sandbox (bwrap, a container), bind
 > `~/.mcp_sockets` into it. That folder is shared on purpose, because
 > `$XDG_RUNTIME_DIR` and `/tmp` usually aren't.
+
+## 4. Terminal editor (alpha)
+
+Navigate a preset as a tree in the terminal; the viewer renders every edit
+live. Start the viewer first, then in another terminal:
+
+```sh
+./target/release/rvs-tui examples/demo-superscope.json      # or any .avs
+```
+
+```text
+ preset settings >
+ Set Render Mode >
+ SuperScope      >
+ SuperScope      >  -+-  Init               <- cursor on SuperScope; Right lands on Init
+                     |    n=300
+                     |
+                     +-  Frame
+                     |    t=t+0.03
+```
+
+| key              | action                                             |
+|------------------|----------------------------------------------------|
+| arrows           | Right: into children, Left: parent, Up/Down: siblings |
+| Shift+Left / Esc | leave a grid (the convolution kernel)              |
+| Space            | effect on/off, toggle, next option                 |
+| + / -, PgUp/PgDn | change numbers and options (x1, x10)               |
+| Enter            | edit code / text in `$EDITOR`                      |
+| Ctrl+S           | save as `<name>.json` next to the preset           |
+| t / q            | next theme (`dusk`, `paper`) / quit                |
+
+Each column remembers its last child, and the child you would enter sits on
+the row of its parent. Plan and design: `wiki/modern/tui-editor.md`.
 
 ## More
 
