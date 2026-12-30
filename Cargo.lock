@@ -3198,6 +3198,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rvs-editor"
+version = "0.0.1"
+dependencies = [
+ "rvs-core",
+ "rvs-effects",
+ "rvs-engine",
+ "rvs-preset",
+ "rvs-tree-nav",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "rvs-eel"
 version = "0.0.1"
 dependencies = [
