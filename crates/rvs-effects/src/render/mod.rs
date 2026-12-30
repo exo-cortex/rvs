@@ -8,6 +8,7 @@ pub mod dot_plane;
 pub mod moving_particle;
 pub mod on_beat_clear;
 pub mod oscilloscope_star;
+pub mod picture;
 pub mod ring;
 pub mod rotating_stars;
 pub mod simple;

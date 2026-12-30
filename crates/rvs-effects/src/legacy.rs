@@ -24,6 +24,7 @@ use crate::render::dot_plane::DotPlane;
 use crate::render::moving_particle::{MovingParticle, MovingParticleConfig};
 use crate::render::on_beat_clear::{OnBeatClear, OnBeatClearConfig};
 use crate::render::oscilloscope_star::{OscilloscopeStar, OscilloscopeStarConfig};
+use crate::render::picture::{Picture, PictureConfig};
 use crate::render::ring::{Ring, RingConfig};
 use crate::render::rotating_stars::{RotatingStars, RotatingStarsConfig};
 use crate::render::simple::{Simple, SimpleConfig};
@@ -248,6 +249,10 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             }
             Some(k) if k == VideoDelay::INFO.key => {
                 let (c, enabled) = VideoDelayConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Picture::INFO.key => {
+                let (c, enabled) = PictureConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Movement::INFO.key => {

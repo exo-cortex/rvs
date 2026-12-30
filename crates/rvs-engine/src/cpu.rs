@@ -30,8 +30,9 @@ use rvs_effects::render::{
     add_borders::AddBorders, bass_spin::BassSpin, clear_screen::ClearScreen,
     dot_fountain::DotFountain, dot_grid::DotGrid, dot_plane::DotPlane,
     moving_particle::MovingParticle, on_beat_clear::OnBeatClear,
-    oscilloscope_star::OscilloscopeStar, ring::Ring, rotating_stars::RotatingStars, simple::Simple,
-    starfield::Starfield, superscope::Superscope, texer2::Texer2, text::Text, timescope::Timescope,
+    oscilloscope_star::OscilloscopeStar, picture::Picture, ring::Ring,
+    rotating_stars::RotatingStars, simple::Simple, starfield::Starfield, superscope::Superscope,
+    texer2::Texer2, text::Text, timescope::Timescope,
 };
 use rvs_effects::trans::{
     blitter_feedback::BlitterFeedback, blur::Blur, brightness::Brightness, bump::Bump,
@@ -87,6 +88,7 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<ColorReduction>();
     r.register::<AddBorders>();
     r.register::<VideoDelay>();
+    r.register::<Picture>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
