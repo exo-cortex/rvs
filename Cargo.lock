@@ -3226,6 +3226,7 @@ dependencies = [
 name = "rvs-engine"
 version = "0.0.1"
 dependencies = [
+ "png",
  "rvs-core",
  "rvs-effects",
  "rvs-preset",

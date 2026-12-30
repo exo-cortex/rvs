@@ -15,23 +15,10 @@ use std::time::Instant;
 use preset_stats::{Dedupe, preset_files};
 use rvs_core::audio::AudioFrame;
 use rvs_core::backend::CpuDevice;
-use rvs_core::frame::{
-    FrameTime, Globals, LegacyRng, RenderState, ResourceError, Resources, SetupCx,
-};
+use rvs_core::frame::{FrameTime, Globals, LegacyRng, RenderState, SetupCx};
 use rvs_core::{CpuTarget, FrameCx, Image, Px, Size};
 use rvs_engine::cpu::{CpuTree, registry};
 use rvs_preset::legacy;
-
-#[derive(Debug)]
-struct NoFiles;
-impl Resources for NoFiles {
-    fn image(&self, name: &str) -> Result<Image, ResourceError> {
-        Err(ResourceError {
-            name: name.into(),
-            reason: "smoke test".into(),
-        })
-    }
-}
 
 #[expect(clippy::too_many_lines, reason = "one linear script")]
 fn main() -> ExitCode {
@@ -61,13 +48,14 @@ fn main() -> ExitCode {
         };
         presets += 1;
         let doc = rvs_effects::legacy::preset_doc(&preset);
+        let assets = rvs_engine::assets::Assets::for_preset(&path);
         let result = std::panic::catch_unwind(|| {
             let mut globals = Globals::default();
             let mut dev = CpuDevice { threads: 1 };
             let mut cx = SetupCx {
                 size,
                 globals: &mut globals,
-                resources: &NoFiles,
+                resources: &assets,
             };
             let mut tree =
                 CpuTree::build(&doc, &reg, &mut cx, &mut dev, true).map_err(|e| e.to_string())?;

@@ -25,6 +25,7 @@ use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::sync::mpsc;
 
+pub mod assets;
 pub mod cpu;
 
 /// A type-erased effect instance (config + control state + pixel state) on backend `B`.

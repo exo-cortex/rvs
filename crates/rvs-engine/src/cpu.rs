@@ -402,28 +402,26 @@ pub struct CpuPlayer {
     frame: u64,
 }
 
-/// No external files yet: effects that need images get an error.
-#[derive(Debug)]
-struct NoResources;
-
-impl rvs_core::frame::Resources for NoResources {
-    fn image(&self, name: &str) -> Result<rvs_core::Image, rvs_core::frame::ResourceError> {
-        Err(rvs_core::frame::ResourceError {
-            name: name.into(),
-            reason: "resources are not implemented yet".into(),
-        })
-    }
-}
-
 impl CpuPlayer {
     /// With `allow_missing`, effects that aren't ported yet are no-ops.
+    /// Images and fonts: the built-ins only (see [`CpuPlayer::with_assets`]).
     pub fn new(doc: &PresetDoc, size: Size, allow_missing: bool) -> Result<Self, BuildError> {
+        Self::with_assets(doc, size, allow_missing, &crate::assets::Assets::builtin())
+    }
+
+    /// Like [`CpuPlayer::new`], resolving images and fonts through `assets`.
+    pub fn with_assets(
+        doc: &PresetDoc,
+        size: Size,
+        allow_missing: bool,
+        assets: &crate::assets::Assets,
+    ) -> Result<Self, BuildError> {
         let mut globals = rvs_core::frame::Globals::default();
         let mut dev = CpuDevice { threads: 1 };
         let mut cx = SetupCx {
             size,
             globals: &mut globals,
-            resources: &NoResources,
+            resources: assets,
         };
         let tree = CpuTree::build(doc, &registry(), &mut cx, &mut dev, allow_missing)?;
         Ok(CpuPlayer {

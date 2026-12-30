@@ -112,7 +112,9 @@ fn run(a: &Args) -> Result<(), String> {
         );
         return Ok(());
     }
-    let mut player = CpuPlayer::new(&doc, a.size, true).map_err(|e| e.to_string())?;
+    let assets = rvs_engine::assets::Assets::for_preset(&a.preset);
+    let mut player =
+        CpuPlayer::with_assets(&doc, a.size, true, &assets).map_err(|e| e.to_string())?;
     let mut missing: BTreeMap<&str, usize> = BTreeMap::new();
     for key in player.missing() {
         *missing.entry(key).or_default() += 1;

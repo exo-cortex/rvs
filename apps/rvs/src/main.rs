@@ -77,9 +77,10 @@ impl Viewer {
             .player
             .as_ref()
             .map_or(Size { w: 320, h: 240 }, CpuPlayer::size);
-        match load_doc(&path)
-            .and_then(|doc| CpuPlayer::new(&doc, size, true).map_err(|e| e.to_string()))
-        {
+        match load_doc(&path).and_then(|doc| {
+            let assets = rvs_engine::assets::Assets::for_preset(&path);
+            CpuPlayer::with_assets(&doc, size, true, &assets).map_err(|e| e.to_string())
+        }) {
             Ok(player) => {
                 let mut missing: Vec<String> =
                     player.missing().into_iter().map(str::to_owned).collect();

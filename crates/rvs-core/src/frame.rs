@@ -145,6 +145,14 @@ pub struct FrameCx<'a> {
 /// Loads external resources (images, videos, kernels) by preset-relative name.
 pub trait Resources: std::fmt::Debug {
     fn image(&self, name: &str) -> Result<Image, ResourceError>;
+
+    /// A font file (TrueType/OpenType bytes) for a font name such as `"Arial"`.
+    fn font(&self, name: &str) -> Result<std::sync::Arc<[u8]>, ResourceError> {
+        Err(ResourceError {
+            name: name.into(),
+            reason: "no fonts".into(),
+        })
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
