@@ -109,6 +109,7 @@ type Factory<B> = fn(
 pub struct Registry<B: Backend> {
     factories: HashMap<&'static str, Factory<B>>,
     infos: HashMap<&'static str, EffectInfo>,
+    code_keys: HashMap<&'static str, Vec<&'static str>>,
 }
 
 impl<B: Backend> std::fmt::Debug for Registry<B> {
@@ -125,8 +126,18 @@ impl<B: Backend> Default for Registry<B> {
         Registry {
             factories: HashMap::new(),
             infos: HashMap::new(),
+            code_keys: HashMap::new(),
         }
     }
+}
+
+/// The keys of `Text { code: Some(_) }` parameters in a schema.
+pub fn code_keys(schema: &[rvs_core::ParamSpec]) -> Vec<&'static str> {
+    schema
+        .iter()
+        .filter(|p| matches!(p.kind, rvs_core::ParamKind::Text { code: Some(_) }))
+        .map(|p| p.key)
+        .collect()
 }
 
 impl<B: Backend> Registry<B> {
@@ -152,6 +163,13 @@ impl<B: Backend> Registry<B> {
         }
         self.factories.insert(E::INFO.key, make::<E, B>);
         self.infos.insert(E::INFO.key, E::INFO);
+        self.code_keys
+            .insert(E::INFO.key, code_keys(<E::Config as Params>::schema()));
+    }
+
+    /// Keys of the EEL code parameters of a registered effect.
+    pub fn code_keys(&self, key: &str) -> &[&'static str] {
+        self.code_keys.get(key).map_or(&[], Vec::as_slice)
     }
 
     /// Name, group, reference etc. of a registered effect.

@@ -64,6 +64,18 @@ impl Resources for Assets {
         Ok(Self::default_texture())
     }
 
+    fn file(&self, name: &str) -> Result<Vec<u8>, ResourceError> {
+        let rel: PathBuf = name.split(['\\', '/']).filter(|s| !s.is_empty()).collect();
+        self.preset_dir
+            .as_ref()
+            .and_then(|dir| find_case_insensitive(dir, &rel))
+            .and_then(|p| std::fs::read(p).ok())
+            .ok_or_else(|| ResourceError {
+                name: name.into(),
+                reason: "not found next to the preset".into(),
+            })
+    }
+
     fn font(&self, _name: &str) -> Result<Arc<[u8]>, ResourceError> {
         Ok(Arc::clone(&self.font))
     }

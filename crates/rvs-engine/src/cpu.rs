@@ -22,6 +22,7 @@ use rvs_core::frame::{FrameCx, RenderState, SetupCx};
 use rvs_core::{Cpu, CpuTarget, Effect, Prepared, Px, Size};
 use rvs_effects::blend::list_blend;
 use rvs_effects::meta::effect_list::{EffectList, EffectListConfig, ListFrame};
+use rvs_effects::misc::avs_trans::{AvsTrans, AvsTransConfig};
 use rvs_effects::misc::{
     buffer_save::BufferSave, comment::Comment, custom_bpm::CustomBpm,
     framerate_limiter::FramerateLimiter, set_render_mode::SetRenderMode,
@@ -94,6 +95,7 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<MultiFilter>();
     r.register::<Texer>();
     r.register::<Triangle>();
+    r.register::<AvsTrans>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
@@ -186,6 +188,8 @@ impl CpuTree {
                 return Err(BuildError::Missing(missing));
             }
         }
+        let translated = apply_avs_trans(doc, registry, cx);
+        let doc = translated.as_ref().unwrap_or(doc);
         let children = build_nodes(&doc.nodes, registry, cx, dev)?;
         Ok(CpuTree {
             clear: doc.clear_every_frame,
@@ -240,6 +244,77 @@ fn prepare_children(children: &mut [CpuNode], cx: &mut FrameCx<'_>) {
     if !cx.preinit {
         *cx.render = render;
     }
+}
+
+/// AVS Trans Automation: with an enabled `misc/avs-trans` node, every EEL
+/// code parameter of every effect is translated before compiling (vis_avs
+/// `pre_compile_hook`). Global like there: on if any instance is enabled,
+/// "first level" from the last one, the code of all instances as prefix.
+/// Blocks starting with `//$notrans` stay as they are. `None`: no change.
+fn apply_avs_trans(
+    doc: &PresetDoc,
+    registry: &Registry<Cpu>,
+    cx: &SetupCx<'_>,
+) -> Option<PresetDoc> {
+    use rvs_preset::text::{decode_win1252, encode_win1252};
+    fn collect(nodes: &[NodeDoc], out: &mut Vec<(bool, AvsTransConfig)>) {
+        for n in nodes {
+            if n.effect.0 == AvsTrans::INFO.key
+                && let Ok(c) = serde_json::from_value::<AvsTransConfig>(n.config.clone())
+            {
+                out.push((n.enabled, c));
+            }
+            collect(&n.children, out);
+        }
+    }
+    fn walk(nodes: &mut [NodeDoc], registry: &Registry<Cpu>, f: &dyn Fn(&str) -> Option<String>) {
+        let list_keys = crate::code_keys(<EffectListConfig as rvs_core::Params>::schema());
+        for n in nodes {
+            let key = n.effect.0.clone();
+            if key != AvsTrans::INFO.key {
+                let keys: Vec<&str> = if key == EffectList::INFO.key {
+                    list_keys.clone()
+                } else {
+                    registry.code_keys(&key).to_vec()
+                };
+                for k in keys {
+                    if let Some(serde_json::Value::String(src)) = n.config.get(k)
+                        && let Some(t) = f(src)
+                    {
+                        n.config[k] = serde_json::Value::String(t);
+                    }
+                }
+            }
+            walk(&mut n.children, registry, f);
+        }
+    }
+    let mut instances = Vec::new();
+    collect(&doc.nodes, &mut instances);
+    if !instances.iter().any(|(enabled, _)| *enabled) {
+        return None;
+    }
+    let first_level = instances
+        .last()
+        .is_some_and(|(_, c)| c.translate_first_level);
+    let prefix: Vec<u8> = instances
+        .iter()
+        .flat_map(|(_, c)| [encode_win1252(&c.code), b"\r\n".to_vec()].concat())
+        .collect();
+    let include = |name: &[u8]| cx.resources.file(&decode_win1252(name)).ok();
+    let translate = |src: &str| {
+        let bytes = encode_win1252(src);
+        (!bytes.starts_with(b"//$notrans")).then(|| {
+            decode_win1252(&rvs_eel::avstrans::translate(
+                &prefix,
+                &bytes,
+                first_level,
+                &include,
+            ))
+        })
+    };
+    let mut out = doc.clone();
+    walk(&mut out.nodes, registry, &translate);
+    Some(out)
 }
 
 fn build_nodes(

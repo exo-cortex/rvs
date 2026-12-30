@@ -146,6 +146,14 @@ pub struct FrameCx<'a> {
 pub trait Resources: std::fmt::Debug {
     fn image(&self, name: &str) -> Result<Image, ResourceError>;
 
+    /// Any other file next to the preset, as bytes (AVS Trans `#include`).
+    fn file(&self, name: &str) -> Result<Vec<u8>, ResourceError> {
+        Err(ResourceError {
+            name: name.into(),
+            reason: "no files".into(),
+        })
+    }
+
     /// A font file (TrueType/OpenType bytes) for a font name such as `"Arial"`.
     fn font(&self, name: &str) -> Result<std::sync::Arc<[u8]>, ResourceError> {
         Err(ResourceError {

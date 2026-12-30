@@ -12,6 +12,7 @@ rvs-core.workspace = true
 rvs-effects.workspace = true
 rvs-protocol.workspace = true
 rvs-preset.workspace = true
+rvs-eel = { path = "../rvs-eel" }
 serde_json.workspace = true
 thiserror.workspace = true
 serde.workspace = true

@@ -11,6 +11,7 @@ use rvs_preset::{NodeDoc, PresetDoc, legacy_ids};
 use serde_json::{Value, json};
 
 use crate::meta::effect_list::{EffectList, EffectListConfig};
+use crate::misc::avs_trans::{AvsTrans, AvsTransConfig};
 use crate::misc::buffer_save::{BufferSave, BufferSaveConfig};
 use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
@@ -272,6 +273,10 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             }
             Some(k) if k == Triangle::INFO.key => {
                 node(k, true, to_json(&TriangleConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == AvsTrans::INFO.key => {
+                let (c, enabled) = AvsTransConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Movement::INFO.key => {
                 node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])
