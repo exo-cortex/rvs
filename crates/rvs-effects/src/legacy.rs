@@ -28,6 +28,7 @@ use crate::render::rotating_stars::{RotatingStars, RotatingStarsConfig};
 use crate::render::simple::{Simple, SimpleConfig};
 use crate::render::starfield::{Starfield, StarfieldConfig};
 use crate::render::superscope::{Superscope, SuperscopeConfig};
+use crate::render::texer2::{Texer2, Texer2Config};
 use crate::render::timescope::{Timescope, TimescopeConfig};
 use crate::trans::blitter_feedback::{BlitterFeedback, BlitterFeedbackConfig};
 use crate::trans::blur::{Blur, BlurConfig};
@@ -209,6 +210,9 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             Some(k) if k == Convolution::INFO.key => {
                 let (c, enabled) = ConvolutionConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Texer2::INFO.key => {
+                node(k, true, to_json(&Texer2Config::from_legacy(data)), vec![])
             }
             Some(k) if k == Movement::INFO.key => {
                 node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])
