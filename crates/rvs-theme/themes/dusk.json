@@ -1,0 +1,34 @@
+{
+  "name": "dusk",
+  "palette": {
+    "bg": "#15171c", "panel": "#1e2129", "panel2": "#272b35", "panel3": "#323846",
+    "code": "#101217", "fg": "#c8ccd4", "dim": "#6b7280", "line": "#3d4350",
+    "accent": "#e0a040", "accent2": "#5fb3b3", "green": "#8fbf6a", "red": "#e06c75",
+    "blue": "#7aa2f7", "violet": "#c08cd8"
+  },
+  "roles": {
+    "base":           { "fg": "fg", "bg": "bg" },
+    "item":           { "fg": "fg", "bg": "panel" },
+    "item_path":      { "fg": "fg", "bg": "panel3", "bold": true },
+    "item_preview":   { "fg": "fg", "bg": "panel2" },
+    "cursor":         { "fg": "bg", "bg": "accent", "bold": true },
+    "cursor_inside":  { "fg": "bg", "bg": "accent2", "bold": true },
+    "code":           { "fg": "#b8c0cc", "bg": "code" },
+    "status_bar":     { "fg": "dim", "bg": "panel" },
+    "connector":      { "fg": "line" },
+    "connector_path": { "fg": "accent" },
+    "disabled":       { "fg": "dim", "italic": true },
+    "missing":        { "fg": "red" },
+    "modified":       { "fg": "violet" },
+    "error":          { "fg": "bg", "bg": "red", "bold": true },
+    "value_on":       { "fg": "green", "bold": true },
+    "value_off":      { "fg": "dim" },
+    "number":         { "fg": "blue" },
+    "text":           { "fg": "fg" },
+    "choice":         { "fg": "accent2" },
+    "label":          { "fg": "fg" },
+    "group":          { "fg": "dim" },
+    "hint":           { "fg": "dim" },
+    "key":            { "fg": "accent", "bold": true }
+  }
+}
