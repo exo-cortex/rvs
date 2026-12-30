@@ -3215,6 +3215,7 @@ dependencies = [
 name = "rvs-effects"
 version = "0.0.1"
 dependencies = [
+ "ab_glyph",
  "rvs-core",
  "rvs-eel",
  "rvs-preset",

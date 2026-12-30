@@ -1,0 +1,10 @@
+{
+  "clear_every_frame": true,
+  "nodes": [
+    { "effect": "render/superscope", "config": { "draw_mode": "Lines", "colors": ["#3070ff"] } },
+    { "effect": "render/text", "config": {
+        "text": "rvs;Text;$(reg00:1.2)", "font": { "face": "Arial", "height": -48, "weight": 700, "italic": false },
+        "color": "#ffd040", "outline": "Outline", "outline_color": "#802000", "outline_size": 2, "speed": 40 } },
+    { "effect": "trans/channel-shift", "config": { "order": "RGB", "on_beat_random": false } }
+  ]
+}

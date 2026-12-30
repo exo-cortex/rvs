@@ -13,4 +13,5 @@ pub mod simple;
 pub mod starfield;
 pub mod superscope;
 pub mod texer2;
+pub mod text;
 pub mod timescope;

@@ -29,11 +29,13 @@ use crate::render::simple::{Simple, SimpleConfig};
 use crate::render::starfield::{Starfield, StarfieldConfig};
 use crate::render::superscope::{Superscope, SuperscopeConfig};
 use crate::render::texer2::{Texer2, Texer2Config};
+use crate::render::text::{Text, TextConfig};
 use crate::render::timescope::{Timescope, TimescopeConfig};
 use crate::trans::blitter_feedback::{BlitterFeedback, BlitterFeedbackConfig};
 use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::brightness::{Brightness, BrightnessConfig};
 use crate::trans::bump::{Bump, BumpConfig};
+use crate::trans::channel_shift::{ChannelShift, ChannelShiftConfig};
 use crate::trans::color_clip::{ColorClip, ColorClipConfig};
 use crate::trans::color_map::{ColorMap, ColorMapConfig};
 use crate::trans::color_modifier::{ColorModifier, ColorModifierConfig};
@@ -213,6 +215,16 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             }
             Some(k) if k == Texer2::INFO.key => {
                 node(k, true, to_json(&Texer2Config::from_legacy(data)), vec![])
+            }
+            Some(k) if k == ChannelShift::INFO.key => node(
+                k,
+                true,
+                to_json(&ChannelShiftConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == Text::INFO.key => {
+                let (c, enabled) = TextConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Movement::INFO.key => {
                 node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])

@@ -2,6 +2,7 @@ pub mod blitter_feedback;
 pub mod blur;
 pub mod brightness;
 pub mod bump;
+pub mod channel_shift;
 pub mod color_clip;
 pub mod color_map;
 pub mod color_modifier;
