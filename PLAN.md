@@ -65,7 +65,7 @@ Next, in suggested order:
 | # | what | why |
 |---|---|---|
 | 1 | by `tree-smoke` ranking: original-source effects first (Bump, Roto Blitter, Blitter Feedback, Brightness, Interleave, Colorfade, Starfield, Channel Shift, Mosaic, Interferences, Color Clip, On Beat Clear, Color Modifier, Dynamic Shift); then APEs (Color Map, Convolution, Triangle, Texer II: vis_avs only reference) and resources (Text, Texer II) | each unblocks 30–300 presets |
-| 2 | viewer remote control (local socket: load, pause, step, set parameter, screenshot) | an agent can show things in a running viewer; first step of the P2 socket transport |
+| 2 | viewer remote control ✅ (playlist: `rvs-ctl`, MCP server `rvs-mcp`, socket `$XDG_RUNTIME_DIR/rvs.sock`; next: screenshot, set param) | Claude can show Lukas presets with notes |
 | 3 | Color Map (47 % of presets), Convolution (37.5 %) | most common effects without EEL |
 | 4 | golden frames: render presets with the original AVS DLL (Windows/Wine harness), compare pixel by pixel | turns "ported from the source" into "verified"; done before by Lukas' friend |
 | — | EEL decisions (section below) | unblocks SuperScope, Dynamic Movement, Movement |

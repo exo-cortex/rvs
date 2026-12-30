@@ -1,6 +1,6 @@
 [package]
 name = "rvs-mcp"
-description = "MCP server for agents: author presets via the rvs protocol, render stills to look at."
+description = "MCP server for agents: the viewer playlist now; authoring presets and render stills later."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,8 @@ license.workspace = true
 publish = false
 
 [dependencies]
+rvs-remote = { path = "../rvs-remote" }
+serde_json.workspace = true
 
 [lints]
 workspace = true
