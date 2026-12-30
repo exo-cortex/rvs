@@ -15,7 +15,7 @@ use rvs_core::frame::{ResourceError, Resources};
 use rvs_core::{Image, Px, Size};
 
 const FONT: &[u8] = include_bytes!("../../../assets/fonts/LiberationSans-Regular.ttf");
-const TEXTURE: &[u8] = include_bytes!("../../../assets/textures/dot-soft-32.bmp");
+const TEXTURE: &[u8] = include_bytes!("../../../assets/textures/dot-soft-21.bmp");
 
 #[derive(Debug, Clone)]
 pub struct Assets {
@@ -172,9 +172,9 @@ mod tests {
     #[test]
     fn builtin_texture_is_a_soft_dot() {
         let t = Assets::default_texture();
-        assert_eq!((t.size.w, t.size.h), (32, 32));
+        assert_eq!((t.size.w, t.size.h), (21, 21));
         // Bright centre, black corner, grey (equal channels).
-        let centre = t.data[16 * 32 + 16].0;
+        let centre = t.data[10 * 21 + 10].0;
         assert!(centre & 0xff > 240 && centre == (centre & 0xff) * 0x01_0101);
         assert_eq!(t.data[0].0, 0);
     }
@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn missing_images_fall_back_and_fonts_resolve() {
         let a = Assets::for_preset(Path::new("/nonexistent/preset.avs"));
-        assert_eq!(a.image("nope.bmp").unwrap().size.w, 32);
+        assert_eq!(a.image("nope.bmp").unwrap().size.w, 21);
         assert!(a.font("Arial").unwrap().len() > 100_000);
     }
 }

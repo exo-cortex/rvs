@@ -9,11 +9,11 @@ assets/
 │   ├── LiberationSans-Regular.ttf    the font for every text (metric-compatible with Arial)
 │   └── LiberationSans-LICENSE.txt    SIL Open Font License 1.1
 └── textures/
-    └── dot-soft-32.bmp               the texture for every image a preset asks for
+    └── dot-soft-21.bmp               the texture for every image a preset asks for
 ```
 
 For now (2026-12-30): an image a preset names is looked up next to the
-preset (BMP or PNG); if it isn't there, `dot-soft-32.bmp` is used. Every font
+preset (BMP or PNG); if it isn't there, `dot-soft-21.bmp` is used. Every font
 name maps to Liberation Sans.
 
 Later (Lukas): a few bundled fonts with fallback lists in presets (like code
@@ -25,4 +25,4 @@ textures presets ship with.
 
 | file | size | formula (v = grey value, d = distance from the centre / radius) |
 |---|---|---|
-| `dot-soft-32.bmp` | 32×32, 24-bit | `v = 255·(1 − d²)²` for `d < 1`, else 0 (pixel centres) |
+| `dot-soft-21.bmp` | 21×21, 24-bit (the size of Texer II's built-in sprite; particle size = image size) | `v = 255·(1 − d²)²` for `d < 1`, else 0 (pixel centres) |
