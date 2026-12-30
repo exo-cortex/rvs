@@ -2,7 +2,7 @@
 //! tools (`rvs-ctl`, the MCP server `rvs-mcp`) fill and activate.
 //!
 //! ```text
-//! rvs-mcp / rvs-ctl ──► Unix socket ($RVS_SOCKET, else $XDG_RUNTIME_DIR/rvs.sock) ──► viewer
+//! rvs-mcp / rvs-ctl ──► Unix socket ($RVS_SOCKET, else ~/.mcp_sockets/rvs.sock) ──► viewer
 //!                       one JSON request line, one JSON reply line per connection
 //! ```
 
@@ -69,22 +69,15 @@ impl Reply {
     }
 }
 
-/// `$RVS_SOCKET` if set (e.g. a directory shared with a sandboxed assistant),
-/// else `$XDG_RUNTIME_DIR/rvs.sock` (only the user can reach it), else
-/// `/tmp/rvs-<uid>.sock`.
+/// `$RVS_SOCKET` if set, else `~/.mcp_sockets/rvs.sock`: the directory
+/// shared with a sandboxed assistant (Claude Code runs inside bwrap and sees
+/// neither `$XDG_RUNTIME_DIR` nor `/tmp` of the host).
 pub fn socket_path() -> PathBuf {
     if let Some(p) = std::env::var_os("RVS_SOCKET") {
         return PathBuf::from(p);
     }
-    std::env::var_os("XDG_RUNTIME_DIR").map_or_else(
-        || {
-            PathBuf::from(format!(
-                "/tmp/rvs-{}.sock",
-                std::env::var("USER").unwrap_or_default()
-            ))
-        },
-        |d| PathBuf::from(d).join("rvs.sock"),
-    )
+    let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("/tmp"), PathBuf::from);
+    home.join(".mcp_sockets").join("rvs.sock")
 }
 
 /// Send one request to the running viewer.
@@ -127,6 +120,9 @@ pub fn listen() -> Result<mpsc::Receiver<Pending>, String> {
 pub fn listen_at(path: &std::path::Path) -> Result<mpsc::Receiver<Pending>, String> {
     if UnixStream::connect(path).is_ok() {
         return Err(format!("another viewer is listening on {}", path.display()));
+    }
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
     }
     let _ = std::fs::remove_file(path);
     let listener = UnixListener::bind(path).map_err(|e| format!("{}: {e}", path.display()))?;
