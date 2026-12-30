@@ -42,6 +42,8 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Picture | `LoadImage` of a missing file fails and nothing is drawn; GDI `StretchBlt` (COLORONCOLOR) rounding | missing file → built-in texture (assets plan); nearest neighbour `x·src/dst` | assets plan (Lukas, 2026-12-30); GDI's exact rounding is unknown | draw nothing; GDI rounding |
 | Framerate Limiter | sleeps to cap the frame rate | no-op (limit kept in the config) | the player sets the frame rate (Lukas, 2026-12-30) | sleep |
 | AVS Trans Automation | `log_enabled` writes every translated block to files; `#include` relative to the AVS base folder | no logging; `#include` next to the preset | no file writes; rvs has no AVS folder (questions: `avs-trans.md`) | logging, base folder |
+| Global Variables | loads EEL code from a `.gvm` file and saves register / gmegabuf ranges to it | not run (settings kept) | open question for the EEL owner (`avs-trans.md` #9) | file I/O |
+| Picture II | vis_avs' blend library (`lut (a·b)/255`, SSE paths) | rvs' line blends (original AVS arithmetic) | one blend implementation; small rounding differences | vis_avs blends |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |

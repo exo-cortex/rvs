@@ -67,15 +67,15 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Convolution Filter | `trans/convolution` | APE `Holden03: Convolution Filter` | vis_avs `e_convolution.cpp` |
 | Video Delay | `trans/video-delay` | APE `Holden04: Video Delay` | vis_avs `e_videodelay.cpp` |
 | Multi Delay | `trans/multi-delay` | APE `Holden05: Multi Delay` | — |
-| Global Variables | `misc/global-variables` | APE `Jheriko: Global` | — |
+| Global Variables | `misc/global-variables` | APE `Jheriko: Global` | vis_avs `e_globalvariables.cpp` |
 | Multi Filter | `trans/multi-filter` | APE `Jheriko : MULTIFILTER` | vis_avs `e_multifilter.cpp` |
 | AVS Trans Automation | `misc/avs-trans` | APE `Misc: AVSTrans Automation` | vis_avs `e_eeltrans.cpp` |
 | Multiplier | `trans/multiplier` | APE `Multiplier` | vis_avs `e_multiplier.cpp` |
-| Picture II | `render/picture-ii` | APE `Picture II` | — |
+| Picture II | `render/picture-ii` | APE `Picture II` | vis_avs `e_picture2.cpp` |
 | Triangle | `render/triangle` | APE `Render: Triangle` | vis_avs `e_triangle.cpp` |
 | Texer | `trans/texer` | APE `Texer` | vis_avs `e_texer.cpp` |
-| Normalise | `trans/normalise` | APE `Trans: Normalise` | — |
+| Normalise | `trans/normalise` | APE `Trans: Normalise` | vis_avs `e_normalise.cpp` |
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | vis_avs `e_frameratelimiter.cpp` |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | vis_avs `e_addborders.cpp` |
 
-57 of 64 ported.
+60 of 64 ported.

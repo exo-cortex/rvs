@@ -86,3 +86,16 @@ with `;` inside parentheses, e.g. (Grandchild, "javs - shrooms"):
    instead of text substitution? (Ties into the language question.)
 8. **Logging** (`log_enabled` wrote each translated block to files): needed,
    e.g. as a debug view in the editor instead?
+
+## Related: Global Variables (APE "Jheriko: Global")
+
+Ported 2026-12-30 (`rvs-effects/src/misc/global_variables.rs`): init /
+frame / beat code runs (init once, before `w h b load save` are set, as in
+vis_avs). Its **file features are not run**: loading EEL code from a `.gvm`
+file (once, every frame, or when the code sets `load`) and saving
+`reg##` / `gmegabuf` ranges to that file when the code sets `save`.
+
+9. **Global Variables files**: should rvs read/write `.gvm` files (where?
+   next to the preset? a user data folder?), keep them in memory per
+   session, or drop the feature? Writing files from preset code is also a
+   safety question.
