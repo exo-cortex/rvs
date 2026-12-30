@@ -12,6 +12,7 @@ members = [
     "crates/rvs-oracle",
     "apps/rvs",
     "apps/rvs-headless",
+    "apps/rvs-remote",
     "apps/rvs-mcp",
     "tools/preset-stats",
 ]

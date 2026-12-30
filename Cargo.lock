@@ -3288,6 +3288,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rvs-remote"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
