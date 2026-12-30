@@ -2870,6 +2870,7 @@ dependencies = [
  "rvs-engine",
  "rvs-oracle",
  "rvs-preset",
+ "serde_json",
 ]
 
 [[package]]
