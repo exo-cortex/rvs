@@ -42,7 +42,7 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Clear Screen | `render/clear-screen` | builtin 25 | original `r_clear.cpp` |
 | Mirror | `trans/mirror` | builtin 26 | original `r_mirror.cpp` |
 | Starfield | `render/starfield` | builtin 27 | original `r_stars.cpp` |
-| Text | `render/text` | builtin 28 | — |
+| Text | `render/text` | builtin 28 | original `r_text.cpp` |
 | Bump | `trans/bump` | builtin 29 | original `r_bump.cpp` |
 | Mosaic | `trans/mosaic` | builtin 30 | original `r_mosaic.cpp` |
 | Water Bump | `trans/water-bump` | builtin 31 | original `r_waterbump.cpp` |
@@ -61,7 +61,7 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Fast Brightness | `trans/fast-brightness` | builtin 44 | original `r_fastbright.cpp` |
 | Color Modifier | `trans/color-modifier` | builtin 45 | original `r_dcolormod.cpp` |
 | Texer II | `render/texer-ii` | APE `Acko.net: Texer II` | vis_avs `e_texer2.cpp` |
-| Channel Shift | `trans/channel-shift` | APE `Channel Shift` | — |
+| Channel Shift | `trans/channel-shift` | APE `Channel Shift` | vis_avs `e_channelshift.cpp` |
 | Color Map | `trans/color-map` | APE `Color Map` | vis_avs `e_colormap.cpp` |
 | Color Reduction | `trans/color-reduction` | APE `Color Reduction` | — |
 | Convolution Filter | `trans/convolution` | APE `Holden03: Convolution Filter` | vis_avs `e_convolution.cpp` |
@@ -78,4 +78,4 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | — |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | — |
 
-45 of 64 ported.
+47 of 64 ported.

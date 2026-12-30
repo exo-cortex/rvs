@@ -37,6 +37,8 @@ Columns: **what** differs · **original** behaviour · **rvs** behaviour · **wh
 | Scatter | frames under 8 rows: writes past the buffer | left unchanged | no out-of-bounds writes | — |
 | Water Bump | random drop with radius too big for the frame: `rand() % m` with `m ≤ 0` (crash / negative); drop positions other than 0..2 use uninitialised x/y | no drop; other positions mean centre | no crashes or garbage | — |
 | Color Modifier | the level table is only rebuilt when "recompute" is on (also after code edits) | edits rebuild the table once | editing should show the change | keep the stale table |
+| Text | Windows GDI `DrawText` with the font the preset names (face, weight, italic, GDI's smoothing) | the built-in font (Liberation Sans) via `ab_glyph`, greyscale antialiasing against the key colour; size from `LOGFONT.lfHeight` | assets plan (Lukas, 2026-12-30): one font for now, bundled fonts with fallbacks later | GDI rendering |
+| Text | `$(title)`, `$(playpos)`, `$(playlen)` ask Winamp | empty title, `0:00` | no Winamp | a player interface |
 | Custom BPM | fixed-BPM mode uses the wall clock (`timer_ms`) | uses the engine's frame time | deterministic rendering (headless, tests) | wall clock |
 | Effect List | Buffer blend: `getGlobalBuffer(…, 0)` frees a buffer whose size doesn't match the frame | a mismatched buffer is ignored, not freed | side effect only after resizes | free on mismatch |
 | Effect List | 2.8+ list code (EEL: `enabled`, `clear`, `beat`, `alphain`, `alphaout`) runs every frame | decoded and kept, **not run** on `main` | EEL is on branch `eel`, pending decisions (PLAN.md "EEL") | run the code |
@@ -53,6 +55,7 @@ Choices where vis_avs itself is ambiguous:
 | Convolution | comments in the code generator name wrong instructions (two-pass "psubusw" is `paddusw`, bias adds are saturating) | the emitted bytes | the bytes are what runs |
 | Texer II | non-scaling Adjustable multiplies by `mm6`, which that code path never sets (leftover register) | uses the alpha the comment names (`mm2`) | reading an unset register is a bug | — |
 | Texer II | the built-in sprite (21×21 blurred circle from the APE) when no image is set; missing image files fall back to it | rvs' built-in texture `assets/textures/dot-soft-21.bmp` (generated soft dot, same size) | assets plan (Lukas, 2026-12-30): one texture for now, a generated vocabulary later | the APE's sprite |
+| Channel Shift | "on-beat random" writes the new order into its own setting | runtime state; the setting stays | configs don't change behind the user's back | — |
 | Convolution | frames under 8×5 run the generated edge code out of bounds | left unchanged | no out-of-bounds access |
 
 ## The unused 4th byte of a pixel
