@@ -10,6 +10,7 @@ members = [
     "crates/rvs-gpu",
     "crates/rvs-engine",
     "crates/rvs-oracle",
+    "crates/rvs-tree-nav",
     "apps/rvs",
     "apps/rvs-headless",
     "apps/rvs-remote",
@@ -29,6 +30,7 @@ rvs-core = { path = "crates/rvs-core" }
 rvs-protocol = { path = "crates/rvs-protocol" }
 rvs-preset = { path = "crates/rvs-preset" }
 rvs-effects = { path = "crates/rvs-effects" }
+rvs-tree-nav = { path = "crates/rvs-tree-nav" }
 
 # external — only what the skeleton needs today. Planned crates are listed
 # in ARCHITECTURE.md §9 and get added when the code that needs them lands.

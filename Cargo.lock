@@ -3301,6 +3301,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "rvs-tree-nav"
+version = "0.0.1"
+
+[[package]]
 name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

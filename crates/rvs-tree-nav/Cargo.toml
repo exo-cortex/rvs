@@ -1,0 +1,13 @@
+[package]
+name = "rvs-tree-nav"
+description = "Generic tree navigation in columns (memory, alignment, connectors), laid out in character cells. No UI framework."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true
