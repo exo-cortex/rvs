@@ -75,7 +75,7 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Triangle | `render/triangle` | APE `Render: Triangle` | — |
 | Texer | `trans/texer` | APE `Texer` | — |
 | Normalise | `trans/normalise` | APE `Trans: Normalise` | — |
-| Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | — |
+| Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | vis_avs `e_frameratelimiter.cpp` |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | vis_avs `e_addborders.cpp` |
 
-52 of 64 ported.
+53 of 64 ported.

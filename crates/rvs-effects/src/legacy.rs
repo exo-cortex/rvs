@@ -14,6 +14,7 @@ use crate::meta::effect_list::{EffectList, EffectListConfig};
 use crate::misc::buffer_save::{BufferSave, BufferSaveConfig};
 use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
+use crate::misc::framerate_limiter::{FramerateLimiter, FramerateLimiterConfig};
 use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
 use crate::render::add_borders::{AddBorders, AddBordersConfig};
 use crate::render::bass_spin::{BassSpin, BassSpinConfig};
@@ -253,6 +254,10 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             }
             Some(k) if k == Picture::INFO.key => {
                 let (c, enabled) = PictureConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == FramerateLimiter::INFO.key => {
+                let (c, enabled) = FramerateLimiterConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Movement::INFO.key => {

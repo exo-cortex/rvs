@@ -24,7 +24,7 @@ use rvs_effects::blend::list_blend;
 use rvs_effects::meta::effect_list::{EffectList, EffectListConfig, ListFrame};
 use rvs_effects::misc::{
     buffer_save::BufferSave, comment::Comment, custom_bpm::CustomBpm,
-    set_render_mode::SetRenderMode,
+    framerate_limiter::FramerateLimiter, set_render_mode::SetRenderMode,
 };
 use rvs_effects::render::{
     add_borders::AddBorders, bass_spin::BassSpin, clear_screen::ClearScreen,
@@ -89,6 +89,7 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<AddBorders>();
     r.register::<VideoDelay>();
     r.register::<Picture>();
+    r.register::<FramerateLimiter>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
