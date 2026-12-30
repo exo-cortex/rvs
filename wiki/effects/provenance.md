@@ -68,14 +68,14 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Video Delay | `trans/video-delay` | APE `Holden04: Video Delay` | vis_avs `e_videodelay.cpp` |
 | Multi Delay | `trans/multi-delay` | APE `Holden05: Multi Delay` | — |
 | Global Variables | `misc/global-variables` | APE `Jheriko: Global` | — |
-| Multi Filter | `trans/multi-filter` | APE `Jheriko : MULTIFILTER` | — |
+| Multi Filter | `trans/multi-filter` | APE `Jheriko : MULTIFILTER` | vis_avs `e_multifilter.cpp` |
 | AVS Trans Automation | `misc/avs-trans` | APE `Misc: AVSTrans Automation` | — |
 | Multiplier | `trans/multiplier` | APE `Multiplier` | vis_avs `e_multiplier.cpp` |
 | Picture II | `render/picture-ii` | APE `Picture II` | — |
-| Triangle | `render/triangle` | APE `Render: Triangle` | — |
-| Texer | `trans/texer` | APE `Texer` | — |
+| Triangle | `render/triangle` | APE `Render: Triangle` | vis_avs `e_triangle.cpp` |
+| Texer | `trans/texer` | APE `Texer` | vis_avs `e_texer.cpp` |
 | Normalise | `trans/normalise` | APE `Trans: Normalise` | — |
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | vis_avs `e_frameratelimiter.cpp` |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | vis_avs `e_addborders.cpp` |
 
-53 of 64 ported.
+56 of 64 ported.

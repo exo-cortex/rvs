@@ -60,6 +60,9 @@ Choices where vis_avs itself is ambiguous:
 | Channel Shift | "on-beat random" writes the new order into its own setting | runtime state; the setting stays | configs don't change behind the user's back | — |
 | Video Delay | after loading, the delay stays at the constructor's 10 frames until it is edited (the loaded value only applies through the edit callback) | the saved delay applies from the start | looks like a vis_avs bug | 10 frames until edited |
 | Add Borders | sizes above 50 % write outside the frame | border clamped to the frame | no out-of-bounds writes | — |
+| Triangle | one depth buffer shared by all Triangle instances (`static`) | each Triangle has its own | effects are independent (Lukas, 2026-12-28) | a shared depth buffer |
+| Texer, Picture | a missing image file draws nothing | the built-in texture | assets plan (Lukas, 2026-12-30) | draw nothing |
+| Multi Filter, Texer, Triangle | also run (and toggle / draw) on preinit frames | skipped on preinit frames like the other effects | consistency; preinit frames aren't shown | run on preinit |
 | Convolution | frames under 8×5 run the generated edge code out of bounds | left unchanged | no out-of-bounds access |
 
 ## The unused 4th byte of a pixel
