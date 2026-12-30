@@ -17,3 +17,4 @@ pub mod superscope;
 pub mod texer2;
 pub mod text;
 pub mod timescope;
+pub mod triangle;

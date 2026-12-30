@@ -34,6 +34,7 @@ use crate::render::superscope::{Superscope, SuperscopeConfig};
 use crate::render::texer2::{Texer2, Texer2Config};
 use crate::render::text::{Text, TextConfig};
 use crate::render::timescope::{Timescope, TimescopeConfig};
+use crate::render::triangle::{Triangle, TriangleConfig};
 use crate::trans::blitter_feedback::{BlitterFeedback, BlitterFeedbackConfig};
 use crate::trans::blur::{Blur, BlurConfig};
 use crate::trans::brightness::{Brightness, BrightnessConfig};
@@ -57,9 +58,11 @@ use crate::trans::invert::{Invert, InvertConfig};
 use crate::trans::mirror::{Mirror, MirrorConfig};
 use crate::trans::mosaic::{Mosaic, MosaicConfig};
 use crate::trans::movement::{Movement, MovementConfig};
+use crate::trans::multi_filter::{MultiFilter, MultiFilterConfig};
 use crate::trans::multiplier::{Multiplier, MultiplierConfig};
 use crate::trans::roto_blitter::{RotoBlitter, RotoBlitterConfig};
 use crate::trans::scatter::{Scatter, ScatterConfig};
+use crate::trans::texer::{Texer, TexerConfig};
 use crate::trans::unique_tone::{UniqueTone, UniqueToneConfig};
 use crate::trans::video_delay::{VideoDelay, VideoDelayConfig};
 use crate::trans::water::{Water, WaterConfig};
@@ -259,6 +262,16 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             Some(k) if k == FramerateLimiter::INFO.key => {
                 let (c, enabled) = FramerateLimiterConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == MultiFilter::INFO.key => {
+                let (c, enabled) = MultiFilterConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Texer::INFO.key => {
+                node(k, true, to_json(&TexerConfig::from_legacy(data)), vec![])
+            }
+            Some(k) if k == Triangle::INFO.key => {
+                node(k, true, to_json(&TriangleConfig::from_legacy(data)), vec![])
             }
             Some(k) if k == Movement::INFO.key => {
                 node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])

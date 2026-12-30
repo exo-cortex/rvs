@@ -32,7 +32,7 @@ use rvs_effects::render::{
     moving_particle::MovingParticle, on_beat_clear::OnBeatClear,
     oscilloscope_star::OscilloscopeStar, picture::Picture, ring::Ring,
     rotating_stars::RotatingStars, simple::Simple, starfield::Starfield, superscope::Superscope,
-    texer2::Texer2, text::Text, timescope::Timescope,
+    texer2::Texer2, text::Text, timescope::Timescope, triangle::Triangle,
 };
 use rvs_effects::trans::{
     blitter_feedback::BlitterFeedback, blur::Blur, brightness::Brightness, bump::Bump,
@@ -42,8 +42,9 @@ use rvs_effects::trans::{
     dynamic_movement::DynamicMovement, dynamic_shift::DynamicShift, fadeout::Fadeout,
     fast_brightness::FastBrightness, grain::Grain, interferences::Interferences,
     interleave::Interleave, invert::Invert, mirror::Mirror, mosaic::Mosaic, movement::Movement,
-    multiplier::Multiplier, roto_blitter::RotoBlitter, scatter::Scatter, unique_tone::UniqueTone,
-    video_delay::VideoDelay, water::Water, water_bump::WaterBump,
+    multi_filter::MultiFilter, multiplier::Multiplier, roto_blitter::RotoBlitter, scatter::Scatter,
+    texer::Texer, unique_tone::UniqueTone, video_delay::VideoDelay, water::Water,
+    water_bump::WaterBump,
 };
 use rvs_preset::{NodeDoc, PresetDoc};
 
@@ -90,6 +91,9 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<VideoDelay>();
     r.register::<Picture>();
     r.register::<FramerateLimiter>();
+    r.register::<MultiFilter>();
+    r.register::<Texer>();
+    r.register::<Triangle>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
