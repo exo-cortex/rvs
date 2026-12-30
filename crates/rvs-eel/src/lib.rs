@@ -18,6 +18,7 @@
 //! written before it is read (per point) is *pure* and may be transpiled.
 
 pub mod ast;
+pub mod avstrans;
 pub mod functions;
 mod interp;
 pub mod lexer;
