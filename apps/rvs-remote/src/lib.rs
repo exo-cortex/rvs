@@ -35,6 +35,13 @@ pub enum Request {
     Clear,
     /// What is playing, missing effects, frame rate.
     Status,
+    /// Play a preset document sent inline (the editor's live doc), outside
+    /// the playlist. `base`: the preset's file, for assets next to it.
+    Live {
+        doc: serde_json::Value,
+        base: Option<String>,
+        label: String,
+    },
 }
 
 /// One playlist entry.

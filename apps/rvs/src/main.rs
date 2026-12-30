@@ -121,6 +121,40 @@ impl Viewer {
         self.path = Some(path);
     }
 
+    /// A doc from the editor: rebuilt on every edit, time keeps running.
+    fn live(&mut self, doc: &serde_json::Value, base: Option<&str>, label: String) -> Reply {
+        let size = self
+            .player
+            .as_ref()
+            .map_or(Size { w: 320, h: 240 }, CpuPlayer::size);
+        let built = serde_json::from_value::<PresetDoc>(doc.clone())
+            .map_err(|e| e.to_string())
+            .and_then(|doc| {
+                let assets = base.map_or_else(rvs_engine::assets::Assets::builtin, |b| {
+                    rvs_engine::assets::Assets::for_preset(Path::new(b))
+                });
+                CpuPlayer::with_assets(&doc, size, true, &assets).map_err(|e| e.to_string())
+            });
+        match built {
+            Ok(player) => {
+                let mut missing: Vec<String> =
+                    player.missing().into_iter().map(str::to_owned).collect();
+                missing.sort();
+                missing.dedup();
+                self.missing = missing;
+                self.player = Some(player);
+                self.error = None;
+                self.path = Some(PathBuf::from(label));
+                self.current = None;
+                self.reply(true, "live")
+            }
+            Err(e) => {
+                self.error = Some(format!("{label}: {e}"));
+                self.reply(false, e)
+            }
+        }
+    }
+
     fn play(&mut self, index: usize) -> Result<(), String> {
         let item = self
             .playlist
@@ -187,6 +221,7 @@ impl Viewer {
                 self.current = None;
                 self.reply(true, "cleared")
             }
+            Request::Live { doc, base, label } => self.live(&doc, base.as_deref(), label),
         }
     }
 
