@@ -48,7 +48,7 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Water Bump | `trans/water-bump` | builtin 31 | original `r_waterbump.cpp` |
 | Video | `render/video` | builtin 32 | — |
 | Custom BPM | `misc/custom-bpm` | builtin 33 | original `r_bpm.cpp` |
-| Picture | `render/picture` | builtin 34 | — |
+| Picture | `render/picture` | builtin 34 | original `r_picture.cpp` |
 | Dynamic Distance Modifier | `trans/dynamic-distance-modifier` | builtin 35 | original `r_ddm.cpp` |
 | SuperScope | `render/superscope` | builtin 36 | original `r_sscope.cpp` |
 | Invert | `trans/invert` | builtin 37 | original `r_invert.cpp` |
@@ -78,4 +78,4 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | — |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | vis_avs `e_addborders.cpp` |
 
-51 of 64 ported.
+52 of 64 ported.
