@@ -16,6 +16,7 @@ use crate::misc::buffer_save::{BufferSave, BufferSaveConfig};
 use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
 use crate::misc::framerate_limiter::{FramerateLimiter, FramerateLimiterConfig};
+use crate::misc::global_variables::{GlobalVariables, GlobalVariablesConfig};
 use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
 use crate::render::add_borders::{AddBorders, AddBordersConfig};
 use crate::render::bass_spin::{BassSpin, BassSpinConfig};
@@ -27,6 +28,7 @@ use crate::render::moving_particle::{MovingParticle, MovingParticleConfig};
 use crate::render::on_beat_clear::{OnBeatClear, OnBeatClearConfig};
 use crate::render::oscilloscope_star::{OscilloscopeStar, OscilloscopeStarConfig};
 use crate::render::picture::{Picture, PictureConfig};
+use crate::render::picture2::{Picture2, Picture2Config};
 use crate::render::ring::{Ring, RingConfig};
 use crate::render::rotating_stars::{RotatingStars, RotatingStarsConfig};
 use crate::render::simple::{Simple, SimpleConfig};
@@ -61,6 +63,7 @@ use crate::trans::mosaic::{Mosaic, MosaicConfig};
 use crate::trans::movement::{Movement, MovementConfig};
 use crate::trans::multi_filter::{MultiFilter, MultiFilterConfig};
 use crate::trans::multiplier::{Multiplier, MultiplierConfig};
+use crate::trans::normalise::{Normalise, NormaliseConfig};
 use crate::trans::roto_blitter::{RotoBlitter, RotoBlitterConfig};
 use crate::trans::scatter::{Scatter, ScatterConfig};
 use crate::trans::texer::{Texer, TexerConfig};
@@ -277,6 +280,19 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             Some(k) if k == AvsTrans::INFO.key => {
                 let (c, enabled) = AvsTransConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == GlobalVariables::INFO.key => node(
+                k,
+                true,
+                to_json(&GlobalVariablesConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == Normalise::INFO.key => {
+                let (c, enabled) = NormaliseConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Picture2::INFO.key => {
+                node(k, true, to_json(&Picture2Config::from_legacy(data)), vec![])
             }
             Some(k) if k == Movement::INFO.key => {
                 node(k, true, to_json(&MovementConfig::from_legacy(data)), vec![])

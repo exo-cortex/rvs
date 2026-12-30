@@ -23,6 +23,7 @@ pub mod mosaic;
 pub mod movement;
 pub mod multi_filter;
 pub mod multiplier;
+pub mod normalise;
 pub mod roto_blitter;
 pub mod scatter;
 pub mod texer;

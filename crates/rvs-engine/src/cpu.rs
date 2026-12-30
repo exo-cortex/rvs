@@ -25,13 +25,14 @@ use rvs_effects::meta::effect_list::{EffectList, EffectListConfig, ListFrame};
 use rvs_effects::misc::avs_trans::{AvsTrans, AvsTransConfig};
 use rvs_effects::misc::{
     buffer_save::BufferSave, comment::Comment, custom_bpm::CustomBpm,
-    framerate_limiter::FramerateLimiter, set_render_mode::SetRenderMode,
+    framerate_limiter::FramerateLimiter, global_variables::GlobalVariables,
+    set_render_mode::SetRenderMode,
 };
 use rvs_effects::render::{
     add_borders::AddBorders, bass_spin::BassSpin, clear_screen::ClearScreen,
     dot_fountain::DotFountain, dot_grid::DotGrid, dot_plane::DotPlane,
     moving_particle::MovingParticle, on_beat_clear::OnBeatClear,
-    oscilloscope_star::OscilloscopeStar, picture::Picture, ring::Ring,
+    oscilloscope_star::OscilloscopeStar, picture::Picture, picture2::Picture2, ring::Ring,
     rotating_stars::RotatingStars, simple::Simple, starfield::Starfield, superscope::Superscope,
     texer2::Texer2, text::Text, timescope::Timescope, triangle::Triangle,
 };
@@ -43,9 +44,9 @@ use rvs_effects::trans::{
     dynamic_movement::DynamicMovement, dynamic_shift::DynamicShift, fadeout::Fadeout,
     fast_brightness::FastBrightness, grain::Grain, interferences::Interferences,
     interleave::Interleave, invert::Invert, mirror::Mirror, mosaic::Mosaic, movement::Movement,
-    multi_filter::MultiFilter, multiplier::Multiplier, roto_blitter::RotoBlitter, scatter::Scatter,
-    texer::Texer, unique_tone::UniqueTone, video_delay::VideoDelay, water::Water,
-    water_bump::WaterBump,
+    multi_filter::MultiFilter, multiplier::Multiplier, normalise::Normalise,
+    roto_blitter::RotoBlitter, scatter::Scatter, texer::Texer, unique_tone::UniqueTone,
+    video_delay::VideoDelay, water::Water, water_bump::WaterBump,
 };
 use rvs_preset::{NodeDoc, PresetDoc};
 
@@ -96,6 +97,9 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<Texer>();
     r.register::<Triangle>();
     r.register::<AvsTrans>();
+    r.register::<GlobalVariables>();
+    r.register::<Normalise>();
+    r.register::<Picture2>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();
