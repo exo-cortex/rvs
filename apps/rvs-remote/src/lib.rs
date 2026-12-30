@@ -2,7 +2,7 @@
 //! tools (`rvs-ctl`, the MCP server `rvs-mcp`) fill and activate.
 //!
 //! ```text
-//! rvs-mcp / rvs-ctl ──► Unix socket ($XDG_RUNTIME_DIR/rvs.sock) ──► viewer
+//! rvs-mcp / rvs-ctl ──► Unix socket ($RVS_SOCKET, else $XDG_RUNTIME_DIR/rvs.sock) ──► viewer
 //!                       one JSON request line, one JSON reply line per connection
 //! ```
 
@@ -69,8 +69,13 @@ impl Reply {
     }
 }
 
-/// `$XDG_RUNTIME_DIR/rvs.sock` (only the user can reach it), else `/tmp/rvs-<uid>.sock`.
+/// `$RVS_SOCKET` if set (e.g. a directory shared with a sandboxed assistant),
+/// else `$XDG_RUNTIME_DIR/rvs.sock` (only the user can reach it), else
+/// `/tmp/rvs-<uid>.sock`.
 pub fn socket_path() -> PathBuf {
+    if let Some(p) = std::env::var_os("RVS_SOCKET") {
+        return PathBuf::from(p);
+    }
     std::env::var_os("XDG_RUNTIME_DIR").map_or_else(
         || {
             PathBuf::from(format!(

@@ -25,7 +25,7 @@ code: `enabled`, `clear`, `beat`, `alphain/out`) is decoded but not run.
 ## Just built: viewer playlist + MCP (not yet tried with the window)
 
 ```text
-Claude ──MCP──► rvs-mcp ──► $XDG_RUNTIME_DIR/rvs.sock ──► rvs viewer (playlist panel, P toggles)
+Claude ──MCP──► rvs-mcp ──► $RVS_SOCKET (~/.mcp_sockets/rvs.sock) ──► rvs viewer (playlist panel, P toggles)
                 rvs-ctl ──┘
 ```
 
@@ -33,9 +33,10 @@ Setup (Lukas):
 
 ```sh
 cd rvs && cargo build --release -p rvs -p rvs-mcp -p rvs-remote
+export RVS_SOCKET=~/.mcp_sockets/rvs.sock   # Claude runs in bwrap; only this dir is shared
 ./target/release/rvs &                       # the viewer, listens on the socket
 ./target/release/rvs-ctl add examples/demo-text.json --note "test" --play
-claude mcp add rvs -- "$PWD/target/release/rvs-mcp"   # once, from the project dir
+claude mcp add rvs -s local -e RVS_SOCKET=$RVS_SOCKET -- "$PWD/target/release/rvs-mcp"   # done (local scope)
 # then /mcp in Claude Code; if rvs isn't connected: restart with `claude --continue`
 ```
 
