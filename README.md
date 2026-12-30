@@ -24,5 +24,5 @@ rvs/
 cargo build --release && cargo test
 ```
 
-Status: CPU renderer, 60 of 64 legacy effects ported, 96 % of an
+Status: CPU renderer, 61 of 64 legacy effects ported, 96 % of an
 11 157-preset corpus renders completely (details in `PLAN.md`). GPU: not yet.

@@ -13,7 +13,7 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 
 | effect | key | legacy id | reference |
 |---|---|---|---|
-| Effect List | `meta/effect-list` | builtin -2 | — |
+| Effect List | `meta/effect-list` | builtin -2 | original `r_list.cpp` |
 | Simple | `render/simple` | builtin 0 | original `r_simple.cpp` |
 | Dot Plane | `render/dot-plane` | builtin 1 | original `r_dotpln.cpp` |
 | Oscilloscope Star | `render/oscilloscope-star` | builtin 2 | original `r_oscstar.cpp` |
@@ -78,4 +78,4 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | vis_avs `e_frameratelimiter.cpp` |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | vis_avs `e_addborders.cpp` |
 
-60 of 64 ported.
+61 of 64 ported.

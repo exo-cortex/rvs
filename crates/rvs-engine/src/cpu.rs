@@ -55,6 +55,10 @@ use crate::{Node, Registry};
 /// Every effect the CPU backend has so far (Effect List is built in).
 pub fn registry() -> Registry<Cpu> {
     let mut r = Registry::default();
+    r.describe(
+        EffectList::INFO,
+        <EffectListConfig as rvs_core::Params>::schema(),
+    );
     r.register::<BufferSave>();
     r.register::<Comment>();
     r.register::<CustomBpm>();

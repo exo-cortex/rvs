@@ -109,6 +109,7 @@ type Factory<B> = fn(
 pub struct Registry<B: Backend> {
     factories: HashMap<&'static str, Factory<B>>,
     infos: HashMap<&'static str, EffectInfo>,
+    schemas: HashMap<&'static str, &'static [rvs_core::ParamSpec]>,
     code_keys: HashMap<&'static str, Vec<&'static str>>,
 }
 
@@ -126,6 +127,7 @@ impl<B: Backend> Default for Registry<B> {
         Registry {
             factories: HashMap::new(),
             infos: HashMap::new(),
+            schemas: HashMap::new(),
             code_keys: HashMap::new(),
         }
     }
@@ -162,9 +164,20 @@ impl<B: Backend> Registry<B> {
             }))
         }
         self.factories.insert(E::INFO.key, make::<E, B>);
-        self.infos.insert(E::INFO.key, E::INFO);
-        self.code_keys
-            .insert(E::INFO.key, code_keys(<E::Config as Params>::schema()));
+        self.describe(E::INFO, <E::Config as Params>::schema());
+    }
+
+    /// Info and schema without a factory, for effects the executor runs
+    /// itself (Effect List), so editors can still show their params.
+    pub fn describe(&mut self, info: EffectInfo, schema: &'static [rvs_core::ParamSpec]) {
+        self.infos.insert(info.key, info);
+        self.schemas.insert(info.key, schema);
+        self.code_keys.insert(info.key, code_keys(schema));
+    }
+
+    /// Parameter schema of a registered or described effect.
+    pub fn schema(&self, key: &str) -> Option<&'static [rvs_core::ParamSpec]> {
+        self.schemas.get(key).copied()
     }
 
     /// Keys of the EEL code parameters of a registered effect.
