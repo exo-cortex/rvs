@@ -69,7 +69,7 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Multi Delay | `trans/multi-delay` | APE `Holden05: Multi Delay` | — |
 | Global Variables | `misc/global-variables` | APE `Jheriko: Global` | — |
 | Multi Filter | `trans/multi-filter` | APE `Jheriko : MULTIFILTER` | vis_avs `e_multifilter.cpp` |
-| AVS Trans Automation | `misc/avs-trans` | APE `Misc: AVSTrans Automation` | — |
+| AVS Trans Automation | `misc/avs-trans` | APE `Misc: AVSTrans Automation` | vis_avs `e_eeltrans.cpp` |
 | Multiplier | `trans/multiplier` | APE `Multiplier` | vis_avs `e_multiplier.cpp` |
 | Picture II | `render/picture-ii` | APE `Picture II` | — |
 | Triangle | `render/triangle` | APE `Render: Triangle` | vis_avs `e_triangle.cpp` |
@@ -78,4 +78,4 @@ Differences from the reference: `wiki/legacy/deviations.md`.
 | Framerate Limiter | `misc/framerate-limiter` | APE `VFX FRAMERATE LIMITER` | vis_avs `e_frameratelimiter.cpp` |
 | Add Borders | `render/add-borders` | APE `Virtual Effect: Addborders` | vis_avs `e_addborders.cpp` |
 
-56 of 64 ported.
+57 of 64 ported.
