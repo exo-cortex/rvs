@@ -27,20 +27,22 @@ use rvs_effects::misc::{
     set_render_mode::SetRenderMode,
 };
 use rvs_effects::render::{
-    bass_spin::BassSpin, clear_screen::ClearScreen, dot_fountain::DotFountain, dot_grid::DotGrid,
-    dot_plane::DotPlane, moving_particle::MovingParticle, on_beat_clear::OnBeatClear,
+    add_borders::AddBorders, bass_spin::BassSpin, clear_screen::ClearScreen,
+    dot_fountain::DotFountain, dot_grid::DotGrid, dot_plane::DotPlane,
+    moving_particle::MovingParticle, on_beat_clear::OnBeatClear,
     oscilloscope_star::OscilloscopeStar, ring::Ring, rotating_stars::RotatingStars, simple::Simple,
     starfield::Starfield, superscope::Superscope, texer2::Texer2, text::Text, timescope::Timescope,
 };
 use rvs_effects::trans::{
     blitter_feedback::BlitterFeedback, blur::Blur, brightness::Brightness, bump::Bump,
     channel_shift::ChannelShift, color_clip::ColorClip, color_map::ColorMap,
-    color_modifier::ColorModifier, colorfade::Colorfade, convolution::Convolution,
-    distance_modifier::DistanceModifier, dynamic_movement::DynamicMovement,
-    dynamic_shift::DynamicShift, fadeout::Fadeout, fast_brightness::FastBrightness, grain::Grain,
-    interferences::Interferences, interleave::Interleave, invert::Invert, mirror::Mirror,
-    mosaic::Mosaic, movement::Movement, roto_blitter::RotoBlitter, scatter::Scatter,
-    unique_tone::UniqueTone, water::Water, water_bump::WaterBump,
+    color_modifier::ColorModifier, color_reduction::ColorReduction, colorfade::Colorfade,
+    convolution::Convolution, distance_modifier::DistanceModifier,
+    dynamic_movement::DynamicMovement, dynamic_shift::DynamicShift, fadeout::Fadeout,
+    fast_brightness::FastBrightness, grain::Grain, interferences::Interferences,
+    interleave::Interleave, invert::Invert, mirror::Mirror, mosaic::Mosaic, movement::Movement,
+    multiplier::Multiplier, roto_blitter::RotoBlitter, scatter::Scatter, unique_tone::UniqueTone,
+    video_delay::VideoDelay, water::Water, water_bump::WaterBump,
 };
 use rvs_preset::{NodeDoc, PresetDoc};
 
@@ -81,6 +83,10 @@ pub fn registry() -> Registry<Cpu> {
     r.register::<Texer2>();
     r.register::<ChannelShift>();
     r.register::<Text>();
+    r.register::<Multiplier>();
+    r.register::<ColorReduction>();
+    r.register::<AddBorders>();
+    r.register::<VideoDelay>();
     r.register::<Ring>();
     r.register::<OscilloscopeStar>();
     r.register::<RotatingStars>();

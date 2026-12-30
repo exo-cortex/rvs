@@ -1,3 +1,4 @@
+pub mod add_borders;
 pub mod bass_spin;
 pub mod clear_screen;
 pub mod common;

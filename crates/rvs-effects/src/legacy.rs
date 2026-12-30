@@ -15,6 +15,7 @@ use crate::misc::buffer_save::{BufferSave, BufferSaveConfig};
 use crate::misc::comment::{Comment, CommentConfig};
 use crate::misc::custom_bpm::{CustomBpm, CustomBpmConfig};
 use crate::misc::set_render_mode::{SetRenderMode, SetRenderModeConfig};
+use crate::render::add_borders::{AddBorders, AddBordersConfig};
 use crate::render::bass_spin::{BassSpin, BassSpinConfig};
 use crate::render::clear_screen::{ClearScreen, ClearScreenConfig};
 use crate::render::dot_fountain::{DotFountain, DotFountainConfig};
@@ -39,6 +40,7 @@ use crate::trans::channel_shift::{ChannelShift, ChannelShiftConfig};
 use crate::trans::color_clip::{ColorClip, ColorClipConfig};
 use crate::trans::color_map::{ColorMap, ColorMapConfig};
 use crate::trans::color_modifier::{ColorModifier, ColorModifierConfig};
+use crate::trans::color_reduction::{ColorReduction, ColorReductionConfig};
 use crate::trans::colorfade::{Colorfade, ColorfadeConfig};
 use crate::trans::convolution::{Convolution, ConvolutionConfig};
 use crate::trans::distance_modifier::{DistanceModifier, DistanceModifierConfig};
@@ -53,9 +55,11 @@ use crate::trans::invert::{Invert, InvertConfig};
 use crate::trans::mirror::{Mirror, MirrorConfig};
 use crate::trans::mosaic::{Mosaic, MosaicConfig};
 use crate::trans::movement::{Movement, MovementConfig};
+use crate::trans::multiplier::{Multiplier, MultiplierConfig};
 use crate::trans::roto_blitter::{RotoBlitter, RotoBlitterConfig};
 use crate::trans::scatter::{Scatter, ScatterConfig};
 use crate::trans::unique_tone::{UniqueTone, UniqueToneConfig};
+use crate::trans::video_delay::{VideoDelay, VideoDelayConfig};
 use crate::trans::water::{Water, WaterConfig};
 use crate::trans::water_bump::{WaterBump, WaterBumpConfig};
 
@@ -224,6 +228,26 @@ fn node_doc(n: &LegacyNode) -> NodeDoc {
             ),
             Some(k) if k == Text::INFO.key => {
                 let (c, enabled) = TextConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == Multiplier::INFO.key => node(
+                k,
+                true,
+                to_json(&MultiplierConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == ColorReduction::INFO.key => node(
+                k,
+                true,
+                to_json(&ColorReductionConfig::from_legacy(data)),
+                vec![],
+            ),
+            Some(k) if k == AddBorders::INFO.key => {
+                let (c, enabled) = AddBordersConfig::from_legacy(data);
+                node(k, enabled, to_json(&c), vec![])
+            }
+            Some(k) if k == VideoDelay::INFO.key => {
+                let (c, enabled) = VideoDelayConfig::from_legacy(data);
                 node(k, enabled, to_json(&c), vec![])
             }
             Some(k) if k == Movement::INFO.key => {
