@@ -18,8 +18,11 @@ rvs/
 └── wiki/             knowledge base: every effect analysed for GPU porting
 ```
 
+**Try it:** [SHOWCASE.md](SHOWCASE.md) — build, viewer, demos, remote playlist.
+
 ```sh
-cargo build && cargo test     # skeleton: traits, protocol, tests
+cargo build --release && cargo test
 ```
 
-Status: **P0 foundation**, skeleton and analysis, no rendering yet.
+Status: CPU renderer, 60 of 64 legacy effects ported, 96 % of an
+11 157-preset corpus renders completely (details in `PLAN.md`). GPU: not yet.
